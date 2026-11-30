@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const PORT = 4319;
+const PORT = Number(process.argv[2] || process.env.PORT) || 4319;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -19,9 +19,21 @@ const TYPES = {
   '.webm': 'video/webm',
   '.json': 'application/json',
   '.glb': 'model/gltf-binary',
+  '.wasm': 'application/wasm',
+  '.mjs': 'text/javascript; charset=utf-8',
 };
 
 const server = http.createServer((req, res) => {
+  // dev only: the page posts review stills here (tools/shot.sh)
+  if (req.method === 'POST' && req.url.startsWith('/__shot')) {
+    const name = (new URL(req.url, 'http://x').searchParams.get('name') || 'shot.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const dir = process.env.SHOTS || path.join(ROOT, '_shots');
+    fs.mkdirSync(dir, { recursive: true });
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => { fs.writeFileSync(path.join(dir, name), Buffer.concat(chunks)); res.writeHead(200); res.end('ok'); });
+    return;
+  }
   let urlPath = decodeURIComponent(req.url.split('?')[0]);
   if (urlPath.endsWith('/')) urlPath += 'index.html';
 
@@ -37,7 +49,7 @@ const server = http.createServer((req, res) => {
       return res.end('Not found');
     }
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
 });

@@ -1,0 +1,305 @@
+// main.js — boot: renderer, post chain, staged build, frame loop.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { buildMaterials } from './mats.js';
+import { Screens } from './screens.js';
+import { buildShell, ROOM } from './shell.js';
+
+const Q = new URLSearchParams(location.search);
+const canvas = document.getElementById('gl');
+const ctx = window.__room = {
+  Q, THREE,
+  scene: new THREE.Scene(),
+  room: new THREE.Group(),
+  anchors: {}, parts: {}, lights: {}, hits: [], ticks: [], screens: {},
+  state: { party: false, lightsOn: true, t: 0, zone: 'home' },
+  tick(fn) { this.ticks.push(fn); },
+  hit(obj, data) { obj.userData.hit = data; this.hits.push(obj); return obj; },
+  // navigation registry: zone views and per-item hotspots
+  views: {}, spots: {},
+  spot(id, pos, o = {}) { this.spots[id] = { id, pos: new THREE.Vector3(...pos), ...o }; return this.spots[id]; },
+  shadowDirty: 2, // frames of shadow refresh still owed
+  dirtyShadows(frames = 2) { this.shadowDirty = Math.max(this.shadowDirty, frames); },
+};
+ctx.scene.add(ctx.room);
+ctx.screens = new Screens(ctx);
+ctx.tick((t) => ctx.screens.update(t));
+const draco = new DRACOLoader().setDecoderPath('./room/vendor/three/addons/libs/draco/gltf/');
+const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+ctx.loadGLB = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
+ctx.loadTex = (url) => { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+ctx.scene.background = new THREE.Color(0x05060a);
+
+// ---------- renderer ----------
+const renderer = ctx.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: Q.has('shot') });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+RectAreaLightUniformsLib.init();
+
+const camera = ctx.camera = new THREE.PerspectiveCamera(30, 1, 0.08, 80);
+camera.position.set(3.4, 5.2, 11.2);
+camera.lookAt(0, 1.1, -0.3);
+
+// ---------- post ----------
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.has('msaa') ? parseInt(Q.get('msaa')) : 0 });
+const composer = ctx.composer = new EffectComposer(renderer, rt);
+const renderPass = new RenderPass(ctx.scene, camera);
+composer.addPass(renderPass);
+const gtao = ctx.gtao = new GTAOPass(ctx.scene, camera, 4, 4);
+gtao.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12, distanceFallOff: 1.0, screenSpaceRadius: false });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+gtao.blendIntensity = 1.0;
+{ const full = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => full(Math.ceil(w * 0.5), Math.ceil(h * 0.5)); } // AO at half resolution: it is blurred anyway
+// keep glass, glows, shafts and sprites out of the AO depth/normal pass (they are not solid)
+let aoList = null;
+ctx.refreshAO = () => { aoList = null; };
+gtao._overrideVisibility = function () {
+  if (!aoList) {
+    aoList = [];
+    ctx.scene.traverse((o) => { const m = o.material; if (o.isPoints || o.isLine || o.isSprite || (o.isMesh && m && !Array.isArray(m) && (m.transparent || m.userData.noAO))) aoList.push(o); });
+  }
+  for (const o of aoList) if (o.visible) { o.visible = false; this._visibilityCache.push(o); }
+};
+if (!Q.has('noao')) composer.addPass(gtao);
+const bloom = ctx.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.6, 1.0);
+if (!Q.has('nobloom')) composer.addPass(bloom);
+composer.addPass(new OutputPass());
+if (!Q.has('msaa')) composer.addPass(new FXAAPass());
+const finalPass = ctx.finalPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: 0.55 }, grain: { value: 0.035 }, ca: { value: 0.0012 }, fade: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grain, ca, fade; varying vec2 vUv;
+    float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main(){
+      vec2 d = vUv - .5; float r2 = dot(d, d);
+      vec3 c;
+      c.r = texture2D(tDiffuse, vUv + d * ca * (1. + r2 * 3.)).r;
+      c.g = texture2D(tDiffuse, vUv).g;
+      c.b = texture2D(tDiffuse, vUv - d * ca * (1. + r2 * 3.)).b;
+      c *= 1. - smoothstep(.10, .85, r2 * 1.6) * vig;
+      // gentle filmic split tone: cool shadows, warm highlights
+      float l = dot(c, vec3(.299, .587, .114));
+      c = mix(c, c * vec3(.94, .99, 1.07), (1. - smoothstep(0., .35, l)) * .5);
+      c = mix(c, c * vec3(1.05, 1.0, .93), smoothstep(.45, 1., l) * .5);
+      c += (h(gl_FragCoord.xy + fract(t) * 91.7) - .5) * grain;
+      c *= 1. - fade;
+      gl_FragColor = vec4(c, 1.);
+    }`,
+});
+composer.addPass(finalPass);
+
+// quality governor: if frames run long, step the resolution down (never mid-flight, never back up)
+const gov = { scale: [1, 0.86, 0.74, 0.62], level: 0, acc: 0, n: 0, hold: 0 };
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const budget = (Q.has('q') ? parseFloat(Q.get('q')) : 1) * 2.3e6;
+  if (w * h * dpr * dpr > budget) dpr = Math.sqrt(budget / (w * h));
+  dpr *= gov.scale[gov.level];
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(dpr);
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  ctx.vw = w; ctx.vh = h;
+  ctx.nav?.onResize?.();
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+// ---------- static shadows + room-captured environment ----------
+const tiny = new THREE.WebGLRenderTarget(2, 2);
+function showAll(v) { const h = ctx.hideFromOutside; if (h) { h.front.visible = v; h.ceil.visible = v; } }
+function refreshShadows() {
+  showAll(true);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.setRenderTarget(tiny);
+  renderer.render(ctx.scene, camera);
+  renderer.setRenderTarget(null);
+}
+let pmrem = null, envRT = null;
+ctx.captureEnv = function captureEnv() {
+  showAll(true);
+  const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+  const cc = new THREE.CubeCamera(0.05, 40, cubeRT);
+  cc.position.set(0.2, 1.45, 0.3);
+  const hide = ctx.envHide || [];
+  hide.forEach((o) => { o.userData._v = o.visible; o.visible = false; });
+  cc.update(renderer, ctx.scene);
+  hide.forEach((o) => { o.visible = o.userData._v; });
+  pmrem = pmrem || new THREE.PMREMGenerator(renderer);
+  const old = envRT;
+  envRT = pmrem.fromCubemap(cubeRT.texture);
+  ctx.scene.environment = envRT.texture;
+  ctx.scene.environmentIntensity = 0.85;
+  cubeRT.dispose(); if (old) old.dispose();
+};
+
+// ---------- staged build (keeps the loader alive) ----------
+const stages = [];
+const stage = (label, fn) => stages.push([label, fn]);
+ctx.stage = stage;
+
+stage('Mixing paint', () => { ctx.M = buildMaterials(); });
+stage('Raising walls', () => buildShell(ctx));
+
+const optional = [
+  ['Building the desk', './desk.js', 'buildDesk'],
+  ['Seating the man', './man.js', 'buildMan'],
+  ['Wiring the agent wall', './zone_ai.js', 'buildAI'],
+  ['Threading the projector', './zone_video.js', 'buildVideo'],
+  ['Cutting the reel', './reel.js', 'buildReel'],
+  ['Tooling the workbench', './zone_design.js', 'buildDesign'],
+  ['Making it cozy', './cozy.js', 'buildCozy'],
+  ['Hiding secrets', './eggs.js', 'buildEggs'],
+  ['Waking the guide', './guide.js', 'buildGuide'],
+].filter(([, path]) => !Q.has('only') || Q.get('only').split(',').some((k) => path.includes(k)));
+// everything downloads at once, while the textures are being painted
+const mark = (k) => { (window.__marks = window.__marks || {})[k] = Math.round(performance.now()); };
+mark('start');
+const grab = (path) => import(path).catch((e) => e);
+const mods = optional.map(([, path]) => grab(path));
+const late = ['./ui.js', './audio.js', './nav.js'].map(grab);
+const fonts = Promise.race([
+  Promise.all(['40px "Bebas Neue"', '12px "JetBrains Mono"', '500 14px Archivo'].map((f) => document.fonts.load(f))),
+  new Promise((r) => setTimeout(r, 1400)),
+]).catch(() => {});
+optional.forEach(([label, , fn], i) => stage(label, async () => {
+  const mod = await mods[i];
+  if (mod instanceof Error) { if (!/Failed to fetch|404|Cannot find/i.test(String(mod))) { console.error(mod); window.__ERR = String(mod); } return; }
+  await mod[fn](ctx);
+}));
+
+// late arrivals (big models): compile off the main thread, then show them
+ctx.warm = (obj) => {
+  obj.visible = false;
+  const show = () => { obj.visible = true; ctx.dirtyShadows(3); ctx.refreshAO(); };
+  renderer.setRenderTarget(rt);
+  const p = renderer.compileAsync ? renderer.compileAsync(obj, camera, ctx.scene) : Promise.resolve();
+  renderer.setRenderTarget(null);
+  p.then(show, show);
+};
+
+const barEl = document.getElementById('bar'), stepEl = document.getElementById('step');
+const tickUI = () => new Promise((r) => setTimeout(r, 0));
+async function boot() {
+  resize();
+  for (let i = 0; i < stages.length; i++) {
+    const [label, fn] = stages[i];
+    if (stepEl) stepEl.textContent = label;
+    if (barEl) barEl.style.transform = `scaleX(${(i + 0.4) / (stages.length + 1)})`;
+    await tickUI();
+    if (i === 2) await fonts; // labels are painted from here on
+    const t0 = performance.now();
+    try { await fn(); } catch (e) { console.error(label, e); window.__ERR = `${label}: ${e.stack || e}`; }
+    (window.__times = window.__times || {})[label] = Math.round(performance.now() - t0);
+  }
+  mark('built');
+  // light budget: every real light is paid for by every lit pixel, so keep only the ones that earn it
+  if (ctx.lights.ai?.rect) ctx.lights.ai.rect.visible = false;
+  if (ctx.lights.string?.lights?.[1]) { ctx.lights.string.lights[1].visible = false; ctx.lights.string.lights[0].intensity = ctx.lights.string.lights[2].intensity = 4.2; }
+  if (stepEl) stepEl.textContent = 'Switching on the lamps';
+  if (barEl) barEl.style.transform = 'scaleX(0.94)';
+  await tickUI();
+  // compile every shader in parallel (off the main thread where the browser allows) before anything draws
+  showAll(true);
+  // (compile against a render target: that is where every frame is drawn, and the shader variant differs from the on-screen one)
+  renderer.setRenderTarget(rt);
+  try { if (renderer.compileAsync) await renderer.compileAsync(ctx.scene, camera); else renderer.compile(ctx.scene, camera); } catch (e) { console.warn(e); }
+  renderer.setRenderTarget(null);
+  mark('compiled');
+  refreshShadows();
+  ctx.captureEnv();
+  ctx.captureEnv(); // second bounce: the room lit by its own first capture
+  mark('lit');
+  const keys = [['initUI', 'ui'], ['initAudio', 'audio'], ['initNav', 'nav']];
+  for (let i = 0; i < late.length; i++) {
+    const m = await late[i];
+    try { if (m instanceof Error) throw m; ctx[keys[i][1]] = m[keys[i][0]](ctx); } catch (e) { console.error(e); window.__ERR = `${keys[i][1]}: ${e.stack || e}`; }
+  }
+  frame(0);
+  if (barEl) barEl.style.transform = 'scaleX(1)';
+  ctx.ready = true; mark('ready');
+  document.body.classList.add('ready', 'loaded');
+  window.dispatchEvent(new Event('room-ready'));
+  // straight into the room: no gate. Sound stays off until asked for (browsers require a gesture anyway).
+  ctx.nav?.enter(Q.has('shot') || Q.has('skip'));
+  if (Q.has('go')) { const g = Q.get('go'); (ctx.nav && (g.includes('-') ? ctx.nav.openItem(g) : ctx.nav.go(g))); }
+  if (Q.has('shot') && Q.get('shot') !== '1') return shoot();
+  if (Q.has('noraf')) setInterval(() => frame(performance.now()), 33); else renderer.setAnimationLoop(frame);
+}
+
+// ---------- review stills (dev): ?shot=NAME&cams=px,py,pz,tx,ty,tz,fov;...&wait=3 -> POST /__shot ----------
+async function shoot() {
+  const name = Q.get('shot'), wait = parseFloat(Q.get('wait') || '3');
+  const cams = (Q.get('cams') || '').split(';').filter(Boolean).map((s) => s.split(',').map(Number));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const info = { err: null };
+  try {
+    if (Q.has('do')) { try { await (0, eval)(`(async (ctx) => { ${Q.get('do')} })`)(ctx); } catch (e) { info.doErr = String(e); } }
+    let now = performance.now();
+    for (let i = 0; i < Math.round(wait * 20); i++) { now += 50; frame(now); if (i % 8 === 0) await sleep(30); }
+    const list = cams.length ? cams : [null];
+    const cols = list.length > 1 ? 2 : 1, rows = Math.ceil(list.length / cols);
+    const cw = canvas.width, ch = canvas.height;
+    const sheet = document.createElement('canvas'); sheet.width = cw * cols; sheet.height = ch * rows;
+    const g = sheet.getContext('2d');
+    list.forEach((c, i) => {
+      ctx.shotCam = c;
+      for (let k = 0; k < 3; k++) { now += 50; frame(now); }
+      g.drawImage(canvas, (i % cols) * cw, Math.floor(i / cols) * ch);
+    });
+    info.calls = renderer.info.render.calls; info.tris = renderer.info.render.triangles; info.times = window.__times; info.err = window.__ERR || null;
+    info.programs = renderer.info.programs?.length; info.geoms = renderer.info.memory.geometries; info.tex = renderer.info.memory.textures;
+    const blob = await new Promise((r) => sheet.toBlob(r, 'image/jpeg', 0.9));
+    await fetch(`/__shot?name=${name}.jpg`, { method: 'POST', body: blob });
+  } catch (e) { info.err = String(e.stack || e); }
+  await fetch(`/__shot?name=${name}.txt`, { method: 'POST', body: JSON.stringify(info) });
+}
+
+// ---------- frame ----------
+const clock = { last: 0, t: Q.has('t') ? parseFloat(Q.get('t')) : 0 };
+const paused = Q.has('pause');
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - clock.last) / 1000)); clock.last = now;
+  if (!paused) clock.t += dt;
+  const t = ctx.state.t = clock.t;
+  for (const f of ctx.ticks) f(t, dt);
+  ctx.nav?.update?.(t, dt);
+  if (ctx.shotCam || Q.has('cam')) {
+    const c = ctx.shotCam || Q.get('cam').split(',').map(Number);
+    camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]);
+    if (c[6]) { camera.fov = c[6]; camera.updateProjectionMatrix(); }
+  }
+  if (ctx.shadowDirty > 0) { refreshShadows(); ctx.shadowDirty--; }
+  // dollhouse rule: the near wall and the lid vanish when you stand outside them
+  const h = ctx.hideFromOutside, p = camera.position;
+  if (h) {
+    const inside = p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1 && p.y < ROOM.H;
+    h.front.visible = p.z < ROOM.z1 - 0.02;
+    h.ceil.visible = inside;
+  }
+  finalPass.uniforms.t.value = t;
+  composer.render(dt);
+  if (ctx.ready && !Q.has('shot') && !Q.has('q') && dt > 0 && dt < 0.25) {
+    gov.acc += dt; gov.n++;
+    if (gov.n >= 80) {
+      const avg = gov.acc / gov.n; gov.acc = 0; gov.n = 0;
+      if (gov.hold > 0) gov.hold--; else if (avg > 1 / 43 && gov.level < gov.scale.length - 1) { gov.level++; gov.hold = 2; resize(); if (gov.level === 3) gtao.enabled = false; }
+    }
+  }
+}
+
+boot();
