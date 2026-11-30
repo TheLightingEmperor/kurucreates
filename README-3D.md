@@ -4,9 +4,21 @@ A separate copy of the portfolio (cloned from `kurucreates-site`, **no git remot
 
 ## Run it
 ```
-node serve.js        # http://localhost:4329
+node serve.js 4329   # http://localhost:4329
 ```
 Open `/` for the room, `/classic/` for the old flat homepage. `/production/`, `/design/`, `/ai/` are unchanged.
+
+## Build before you push
+
+The live page loads one built file, `room/dist/room-<hash>.js`, not the modules in `room/js`. After changing anything in `room/js`, run:
+
+```
+node tools/build.mjs
+```
+
+It rebuilds the file and points `index.html` at it; commit both. The local server keeps loading `room/js` directly (add `?dist` to try the built file). `esbuild` is the only tool needed; the script says where it looks for it.
+
+Load speed notes: `?cold` forces a first-visit shader compile (the GPU's cache otherwise hides it), `?phone=1` forces the lighter phone settings, and `window.__marks` holds the timings. `room/poster-wide.jpg` and `room/poster-tall.jpg` are stills of the opening view shown while the room loads; retake them if that view changes (`W=1600 H=1000 sh tools/shot.sh posterwide "" "" 0.3`, and `W=780 H=1688 ... "phone=1"` for the tall one).
 
 ## Where things are
 | Path | What |

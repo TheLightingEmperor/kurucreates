@@ -8,7 +8,7 @@ export async function buildMan(ctx) {
   const sw = ctx.parts.chairSwivel; if (!sw) return;
   const man = group(sw, { name: 'man' });
   let gltf;
-  try { gltf = await ctx.loadGLB('./room/models/karan-avatar.glb'); } catch (e) { console.warn('avatar', e); return; }
+  try { gltf = await (ctx.preload?.avatar || ctx.loadGLB('./room/models/karan-avatar.glb')); if (gltf instanceof Error) throw gltf; } catch (e) { console.warn('avatar', e); return; }
   const model = gltf.scene;
   // the model faces +Z and sits with its soles on y = 0; turn it to the desk and slide it onto the seat.
   // It hangs from a pivot at the hips so the whole figure can lean back in the chair as one rigid piece.

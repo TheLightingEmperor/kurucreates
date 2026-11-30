@@ -725,7 +725,7 @@ export async function buildDesign(ctx) {
     room.add(spot, spot.target);
     ctx.lights.designSpot = spot;
 
-    const loadBike = ctx.loadGLB('./design/viewer/scrambler/wasteland_scrambler.glb').then((gltf) => {
+    const loadBike = (ctx.lateGLB || ctx.loadGLB)('./design/viewer/scrambler/wasteland_scrambler.glb').then((gltf) => {
       const bike = gltf.scene; tameMaterials(bike);
       bike.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // it turns; a decal that turns with it stands in for its shadow
       const bb = new THREE.Box3().setFromObject(bike), sz = bb.getSize(new THREE.Vector3());
@@ -740,7 +740,7 @@ export async function buildDesign(ctx) {
       ctx.parts.scrambler = { model: h, scale: sc, size: sz.toArray() };
     }).catch((e) => console.warn('scrambler model', e));
 
-    const loadGun = ctx.loadGLB('./room/models/flintlock.glb').then((gltf) => {
+    const loadGun = (ctx.lateGLB || ctx.loadGLB)('./room/models/flintlock.glb').then((gltf) => {
       const gun = gltf.scene; tameMaterials(gun);
       gun.traverse((o) => { if (/CONTROL/i.test(o.name) && !o.isMesh) o.visible = true; });
       const holder = new THREE.Group(); holder.add(gun);

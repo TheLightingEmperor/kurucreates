@@ -11,13 +11,19 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { buildMaterials } from './mats.js';
+import { setTexScale } from './tex.js';
 import { Screens } from './screens.js';
 import { buildShell, ROOM } from './shell.js';
 
 const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('gl');
+// phones get a lighter build: smaller painted textures, no ambient-occlusion pass, one environment capture
+const PHONE = Q.has('phone') ? Q.get('phone') !== '0' : (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
+setTexScale(PHONE ? 0.5 : 1);
+// dev: ?cold makes every built-in shader unique to this run, so the GPU's shader cache cannot help (a first visit)
+if (Q.has('cold')) THREE.ShaderChunk.dithering_fragment += `\n gl_FragColor.rgb += vec3(${(1e-7 + Math.random() * 1e-6).toFixed(12)});`;
 const ctx = window.__room = {
-  Q, THREE,
+  Q, THREE, phone: PHONE,
   scene: new THREE.Scene(),
   room: new THREE.Group(),
   anchors: {}, parts: {}, lights: {}, hits: [], ticks: [], screens: {},
@@ -36,6 +42,11 @@ ctx.tick((t) => ctx.screens.update(t));
 const draco = new DRACOLoader().setDecoderPath('./room/vendor/three/addons/libs/draco/gltf/');
 const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
 ctx.loadGLB = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
+// the avatar is the one model the room waits for: its download and decode start now and run beside everything else
+ctx.preload = { avatar: Q.has('only') && !Q.get('only').includes('man') ? null : ctx.loadGLB('./room/models/karan-avatar.glb').catch((e) => e) };
+// the other models are extras: they wait until the room is open so they never compete with it for bandwidth
+const opened = new Promise((r) => window.addEventListener('room-ready', r, { once: true }));
+ctx.lateGLB = (url, delay = 300) => opened.then(() => new Promise((r) => setTimeout(r, delay))).then(() => ctx.loadGLB(url));
 ctx.loadTex = (url) => { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 ctx.scene.background = new THREE.Color(0x05060a);
 
@@ -72,7 +83,7 @@ gtao._overrideVisibility = function () {
   }
   for (const o of aoList) if (o.visible) { o.visible = false; this._visibilityCache.push(o); }
 };
-if (!Q.has('noao')) composer.addPass(gtao);
+if (!Q.has('noao') && !PHONE) composer.addPass(gtao);
 const bloom = ctx.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.6, 1.0);
 if (!Q.has('nobloom')) composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -105,7 +116,7 @@ const gov = { scale: [1, 0.86, 0.74, 0.62], level: 0, acc: 0, n: 0, hold: 0 };
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const budget = (Q.has('q') ? parseFloat(Q.get('q')) : 1) * 2.3e6;
+  const budget = (Q.has('q') ? parseFloat(Q.get('q')) : 1) * (PHONE ? 1.15e6 : 2.3e6);
   if (w * h * dpr * dpr > budget) dpr = Math.sqrt(budget / (w * h));
   dpr *= gov.scale[gov.level];
   renderer.setPixelRatio(dpr);
@@ -120,19 +131,77 @@ function resize() {
 window.addEventListener('resize', resize);
 
 // ---------- static shadows + room-captured environment ----------
-const tiny = new THREE.WebGLRenderTarget(2, 2);
+const tiny = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
 function showAll(v) { const h = ctx.hideFromOutside; if (h) { h.front.visible = v; h.ceil.visible = v; } }
+// The shadow maps are redrawn by rendering the scene through a camera that sees nothing: the lights still cast,
+// but the room itself is not drawn a second time (it used to be, on every refresh).
+const blind = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02);
+blind.position.set(0, -500, 0); blind.lookAt(0, -600, 0); blind.updateMatrixWorld();
 function refreshShadows() {
   showAll(true);
   renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(tiny);
-  renderer.render(ctx.scene, camera);
+  renderer.render(ctx.scene, blind);
   renderer.setRenderTarget(null);
 }
 let pmrem = null, envRT = null;
+const ENV = PHONE ? 128 : 256;
+// A blank environment of the final size, set before any shader is compiled. Without it every lit material is
+// compiled twice: once with no environment, then again (on the main thread) the moment the real one arrives.
+function blankEnv() {
+  const cubeRT = new THREE.WebGLCubeRenderTarget(ENV, { type: THREE.HalfFloatType });
+  for (let i = 0; i < 6; i++) { renderer.setRenderTarget(cubeRT, i); renderer.clear(); }
+  renderer.setRenderTarget(null);
+  pmrem = new THREE.PMREMGenerator(renderer);
+  envRT = pmrem.fromCubemap(cubeRT.texture);
+  ctx.scene.environment = envRT.texture;
+  ctx.scene.environmentIntensity = 0.85;
+  cubeRT.dispose();
+}
+// Materials that differ only in which plain maps they carry each need their own shader. Giving the ones without
+// a colour / roughness / metalness map a white pixel lets them share one, which cuts the compile roughly by a third.
+function shareShaders() {
+  const px = (srgb) => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; };
+  const white = px(true), plain = px(false), seen = new Set();
+  ctx.scene.traverse((o) => {
+    const m = o.material;
+    if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || seen.has(m)) return;
+    seen.add(m);
+    if (!m.map) m.map = white;
+    if (!m.roughnessMap) m.roughnessMap = plain;
+    if (!m.metalnessMap) m.metalnessMap = plain;
+    // see-through, two-sided surfaces are otherwise drawn in two passes, each with a shader of its own
+    if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;
+  });
+}
+// Phones: fewer and simpler lit shaders. Each one is compiled on the device before the room can be drawn, and that
+// compile is the slowest part of a first visit; the accents dropped here still glow, they just stop lighting things.
+function lightenForPhone() {
+  ctx.scene.traverse((o) => {
+    if (o.isPointLight) { if (o.castShadow) o.castShadow = false; else if (o.intensity < 1.6) o.visible = false; }
+    if (o.isRectAreaLight) o.visible = false;
+    const m = o.material;
+    if (m && m.isMeshPhysicalMaterial) { m.sheen = 0; m.clearcoat = 0; }
+  });
+}
+// The effect passes each carry small shaders that would otherwise be compiled one by one, on the main thread,
+// inside the first frame. Compile them alongside the room's.
+function warmPost() {
+  const mats = new Set(), take = (v) => { if (v && v.isShaderMaterial) mats.add(v); };
+  for (const pass of composer.passes.concat([composer.copyPass])) {
+    if (!pass || pass.enabled === false) continue;
+    for (const v of Object.values(pass)) { take(v); if (Array.isArray(v)) v.forEach(take); }
+  }
+  // (same vertex layout as the passes' own full-screen triangle, so the compiled shaders are the ones they will use)
+  const tmp = new THREE.Scene(), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+  for (const m of mats) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; tmp.add(q); }
+  return renderer.compileAsync(tmp, camera);
+}
 ctx.captureEnv = function captureEnv() {
   showAll(true);
-  const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+  const cubeRT = new THREE.WebGLCubeRenderTarget(ENV, { type: THREE.HalfFloatType });
   const cc = new THREE.CubeCamera(0.05, 40, cubeRT);
   cc.position.set(0.2, 1.45, 0.3);
   const hide = ctx.envHide || [];
@@ -156,22 +225,22 @@ stage('Mixing paint', () => { ctx.M = buildMaterials(); });
 stage('Raising walls', () => buildShell(ctx));
 
 const optional = [
-  ['Building the desk', './desk.js', 'buildDesk'],
-  ['Seating the man', './man.js', 'buildMan'],
-  ['Wiring the agent wall', './zone_ai.js', 'buildAI'],
-  ['Threading the projector', './zone_video.js', 'buildVideo'],
-  ['Cutting the reel', './reel.js', 'buildReel'],
-  ['Tooling the workbench', './zone_design.js', 'buildDesign'],
-  ['Making it cozy', './cozy.js', 'buildCozy'],
-  ['Hiding secrets', './eggs.js', 'buildEggs'],
-  ['Waking the guide', './guide.js', 'buildGuide'],
-].filter(([, path]) => !Q.has('only') || Q.get('only').split(',').some((k) => path.includes(k)));
+  ['Building the desk', () => import('./desk.js'), 'buildDesk', 'desk'],
+  ['Wiring the agent wall', () => import('./zone_ai.js'), 'buildAI', 'zone_ai'],
+  ['Threading the projector', () => import('./zone_video.js'), 'buildVideo', 'zone_video'],
+  ['Cutting the reel', () => import('./reel.js'), 'buildReel', 'reel'],
+  ['Tooling the workbench', () => import('./zone_design.js'), 'buildDesign', 'zone_design'],
+  ['Making it cozy', () => import('./cozy.js'), 'buildCozy', 'cozy'],
+  ['Hiding secrets', () => import('./eggs.js'), 'buildEggs', 'eggs'],
+  ['Waking the guide', () => import('./guide.js'), 'buildGuide', 'guide'],
+  ['Seating the man', () => import('./man.js'), 'buildMan', 'man'], // last: his model has had the whole build to arrive
+].filter(([, , , key]) => !Q.has('only') || Q.get('only').split(',').some((k) => key.includes(k)));
 // everything downloads at once, while the textures are being painted
-const mark = (k) => { (window.__marks = window.__marks || {})[k] = Math.round(performance.now()); };
+const mark = (k) => { (window.__marks = window.__marks || {})[k] = Math.round(performance.now()); (window.__progs = window.__progs || {})[k] = renderer.info.programs?.length || 0; };
 mark('start');
-const grab = (path) => import(path).catch((e) => e);
-const mods = optional.map(([, path]) => grab(path));
-const late = ['./ui.js', './audio.js', './nav.js'].map(grab);
+const grab = (load) => load().catch((e) => e);
+const mods = optional.map(([, load]) => grab(load));
+const late = [() => import('./ui.js'), () => import('./audio.js'), () => import('./nav.js')].map(grab);
 const fonts = Promise.race([
   Promise.all(['40px "Bebas Neue"', '12px "JetBrains Mono"', '500 14px Archivo'].map((f) => document.fonts.load(f))),
   new Promise((r) => setTimeout(r, 1400)),
@@ -215,20 +284,29 @@ async function boot() {
   await tickUI();
   // compile every shader in parallel (off the main thread where the browser allows) before anything draws
   showAll(true);
+  if (PHONE) lightenForPhone();
+  if (!Q.has('noshare')) shareShaders();
+  blankEnv();
   // (compile against a render target: that is where every frame is drawn, and the shader variant differs from the on-screen one)
   renderer.setRenderTarget(rt);
-  try { if (renderer.compileAsync) await renderer.compileAsync(ctx.scene, camera); else renderer.compile(ctx.scene, camera); } catch (e) { console.warn(e); }
+  try {
+    if (renderer.compileAsync) await Promise.all([renderer.compileAsync(ctx.scene, camera), warmPost().catch((e) => console.warn(e))]);
+    else renderer.compile(ctx.scene, camera);
+  } catch (e) { console.warn(e); }
   renderer.setRenderTarget(null);
   mark('compiled');
   refreshShadows();
+  mark('shadows');
   ctx.captureEnv();
-  ctx.captureEnv(); // second bounce: the room lit by its own first capture
+  mark('env1');
+  if (!PHONE) ctx.captureEnv(); // second bounce: the room lit by its own first capture
   mark('lit');
   const keys = [['initUI', 'ui'], ['initAudio', 'audio'], ['initNav', 'nav']];
   for (let i = 0; i < late.length; i++) {
     const m = await late[i];
     try { if (m instanceof Error) throw m; ctx[keys[i][1]] = m[keys[i][0]](ctx); } catch (e) { console.error(e); window.__ERR = `${keys[i][1]}: ${e.stack || e}`; }
   }
+  mark('wired');
   frame(0);
   if (barEl) barEl.style.transform = 'scaleX(1)';
   ctx.ready = true; mark('ready');

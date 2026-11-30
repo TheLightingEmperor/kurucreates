@@ -12,31 +12,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="preload" as="image" href="./room/poster-wide.jpg" media="(min-aspect-ratio: 4/5)" />
+<link rel="preload" as="image" href="./room/poster-tall.jpg" media="(max-aspect-ratio: 4/5)" />
 <link rel="stylesheet" href="./room/room.css" />
-<link rel="modulepreload" href="./room/js/main.js" />
-<link rel="modulepreload" href="./room/js/kit.js" />
-<link rel="modulepreload" href="./room/js/tex.js" />
-<link rel="modulepreload" href="./room/js/mats.js" />
-<link rel="modulepreload" href="./room/js/screens.js" />
-<link rel="modulepreload" href="./room/js/content.js" />
-<link rel="modulepreload" href="./room/js/shell.js" />
-<link rel="modulepreload" href="./room/js/desk.js" />
-<link rel="modulepreload" href="./room/js/man.js" />
-<link rel="modulepreload" href="./room/js/zone_ai.js" />
-<link rel="modulepreload" href="./room/js/zone_video.js" />
-<link rel="modulepreload" href="./room/js/zone_design.js" />
-<link rel="modulepreload" href="./room/js/cozy.js" />
-<link rel="modulepreload" href="./room/js/eggs.js" />
-<link rel="modulepreload" href="./room/js/guide.js" />
-<link rel="modulepreload" href="./room/js/reel.js" />
-<link rel="modulepreload" href="./room/js/ui.js" />
-<link rel="modulepreload" href="./room/js/audio.js" />
-<link rel="modulepreload" href="./room/js/nav.js" />
-<link rel="modulepreload" href="./room/vendor/three/build/three.module.js" />
-<link rel="modulepreload" href="./room/vendor/three/build/three.core.js" />
-<script type="importmap">
-{ "imports": { "three": "./room/vendor/three/build/three.module.js", "three/addons/": "./room/vendor/three/addons/" } }
-</script>
+<!-- the room's code is one built file (tools/build.mjs); the avatar and its decoder start downloading with it -->
+<link rel="modulepreload" href="./room/dist/room-76b6152753.js" />
+<link rel="preload" href="./room/models/karan-avatar.glb" as="fetch" crossorigin />
+<link rel="preload" href="./room/vendor/three/addons/libs/draco/gltf/draco_wasm_wrapper.js" as="fetch" crossorigin />
+<link rel="preload" href="./room/vendor/three/addons/libs/draco/gltf/draco_decoder.wasm" as="fetch" crossorigin />
 </head>
 <body>
 <canvas id="gl" aria-label="A 3D room: Karan at his desk, with corners for Videos, AI Agents and Design & 3D"></canvas>
@@ -115,6 +98,8 @@
   // if the room cannot start (no WebGL, blocked scripts), say so and point at the flat site
   window.addEventListener('error', function (e) { if (document.body.classList.contains('ready')) return; var s = document.getElementById('step'); if (s) s.innerHTML = 'This browser could not open the room. <a href="/classic/" style="color:#C8FF47">Use the flat site instead</a>.'; });
 </script>
-<script type="module" src="./room/js/main.js"></script>
+<!-- boot:start -->
+<script type="module" src="./room/dist/room-76b6152753.js"></script>
+<!-- boot:end -->
 </body>
 </html>

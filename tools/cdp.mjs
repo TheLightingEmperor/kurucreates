@@ -23,9 +23,12 @@ try {
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id).res(d.result || d.error); pend.delete(d.id); } else if (d.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(d.params.type)) logs.push(d.params.type + ': ' + d.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300)); else if (d.method === 'Runtime.exceptionThrown') logs.push('EXC: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).slice(0, 400)); };
   await send('Runtime.enable'); await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 700 });
-  await send('Page.navigate', { url: `http://localhost:4329/?${query}` });
+  // phone-like conditions: CPU=4 (times slower), NET=down_mbps,up_mbps,latency_ms
+  if (process.env.CPU) await send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU });
+  if (process.env.NET) { const [d, u, l] = process.env.NET.split(',').map(Number); await send('Network.enable'); await send('Network.emulateNetworkConditions', { offline: false, downloadThroughput: d * 125000, uploadThroughput: u * 125000, latency: l }); }
+  await send('Page.navigate', { url: `${process.env.BASE || 'http://localhost:4329'}/?${query}` });
   const ev = async (js) => (await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true })).result?.value;
-  for (let i = 0; i < 120; i++) { await sleep(250); if (await ev('!!(window.__room && window.__room.ready)')) break; }
+  if (!process.env.EARLY) for (let i = 0; i < 120; i++) { await sleep(250); if (await ev('!!(window.__room && window.__room.ready)')) break; } // EARLY=1: run the steps from the first moment, to watch the load itself
   for (const s of steps) {
     const k = s.slice(0, s.indexOf(':')), v = s.slice(s.indexOf(':') + 1);
     if (k === 'wait') await sleep(+v);

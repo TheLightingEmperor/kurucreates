@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { rng, clamp, lerp } from './kit.js';
 
+// big painted surfaces (floor, brick, wood, rug) are made at a fraction of their size on phones
+let TS = 1;
+export function setTexScale(k) { TS = k; }
+export const texSize = (n) => Math.max(256, Math.round(n * TS));
 export function canvas(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   return [c, c.getContext('2d', { willReadFrequently: true })];
@@ -113,6 +117,7 @@ function grain(x, hx, x0, y0, w, h, base, dark, r, { rings = 0.5, knot = 0.25 } 
 
 // plank floor: returns {map, normalMap, roughnessMap}; one tile = `metres` square
 export function plankFloor({ size = 2048, metres = 4, plankW = 0.13, base = [150, 104, 64], dark = [78, 48, 26], seed = 5 } = {}) {
+  size = texSize(size);
   const r = rng(seed);
   const [c, x] = canvas(size, size), [hc, hx] = canvas(size, size), [rc, rx] = canvas(size, size);
   const rows = Math.round(metres / plankW), rh = size / rows;
@@ -159,6 +164,7 @@ function grey(c) { // copy red to all channels so roughness (G) reads it
 
 // single slab of wood (desk tops, shelves, furniture)
 export function woodSlab({ size = 1024, base = [92, 58, 36], dark = [40, 22, 12], seed = 9, boards = 3 } = {}) {
+  size = texSize(size);
   const r = rng(seed);
   const [c, x] = canvas(size, size), [hc, hx] = canvas(size, size);
   const bh = size / boards;
@@ -176,6 +182,7 @@ function speckle(x, w, h, alpha, scale = 1, mode = 'source-over') {
 
 // ---------- brick ----------
 export function brick({ size = 1024, rows = 28, cols = 9, paint: pc = [38, 46, 58], seed = 3 } = {}) {
+  size = texSize(size);
   const r = rng(seed);
   const [c, x] = canvas(size, size), [hc, hx] = canvas(size, size), [rc, rx] = canvas(size, size);
   const bw = size / cols, bh = size / rows, m = Math.max(2, bh * 0.14);
@@ -259,6 +266,7 @@ export function buildDetailMaps() {
 
 // ---------- rug ----------
 export function rugTexture({ w = 1536, h = 1024, seed = 4 } = {}) {
+  w = texSize(w); h = texSize(h);
   const r = rng(seed);
   const [c, x] = canvas(w, h);
   const P = { bg: '#7a2b22', deep: '#2a1420', ink: '#1c2233', sand: '#d6b98a', teal: '#2f5d62', ochre: '#c98a2e', cream: '#e9dcc3' };

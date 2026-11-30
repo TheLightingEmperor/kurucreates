@@ -49,6 +49,12 @@ const server = http.createServer((req, res) => {
       return res.end('Not found');
     }
     const ext = path.extname(filePath).toLowerCase();
+    // dev: the home page loads the source modules in room/js (add ?dist to try the built file, as the live site does)
+    if (filePath === path.join(ROOT, 'index.html') && !/[?&]dist\b/.test(req.url)) {
+      data = Buffer.from(String(data)
+        .replace(/<link rel="modulepreload" href="\.\/room\/dist\/[^"]+" \/>\n?/, '')
+        .replace(/<!-- boot:start -->[\s\S]*<!-- boot:end -->/, '<script type="importmap">{ "imports": { "three": "./room/vendor/three/build/three.module.js", "three/addons/": "./room/vendor/three/addons/" } }</script>\n<script type="module" src="./room/js/main.js"></script>'));
+    }
     res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
