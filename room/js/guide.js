@@ -1,7 +1,8 @@
 // guide.js — Kuru, the room's guide. A palm-sized hovering robot that keeps you company,
 // offers a tour, flies to each piece and tells you what it is. Click him to ask the way.
 import * as THREE from 'three';
-import { rbox, cyl, add, group, sphere, glow, clamp, lerp, TAU } from './kit.js';
+import { clamp, lerp, TAU } from './kit.js';
+import { buildKuru } from './kuru.js';
 import { ZONES, ITEMS, byZone } from './content.js';
 
 const ZONE_SAY = {
@@ -17,50 +18,13 @@ export async function buildGuide(ctx) {
   const { room } = ctx;
   const G = ctx.guide = { touring: false, i: 0, stops: [], driving: false };
 
-  // ---------------------------------------------------------------- the little robot
-  const k = group(room, { name: 'kuru', p: [0.0, 1.3, 1.2] });
-  const tilt = group(k);
-  const shell = new THREE.MeshPhysicalMaterial({ color: 0xf1e9d6, roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.22, envMapIntensity: 1.1 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.45, metalness: 0.4 });
-  add(tilt, rbox(0.172, 0.142, 0.132, 0.058, 8), shell, { cast: false });
-  add(tilt, rbox(0.14, 0.092, 0.02, 0.034, 6), trim, { p: [0, 0.004, 0.06], cast: false });           // visor
-  add(tilt, new THREE.TorusGeometry(0.05, 0.008, 8, 36), trim, { p: [0, -0.07, 0], r: [Math.PI / 2, 0, 0], cast: false }); // thruster ring
-  const jet = add(tilt, cyl(0.036, 0.024, 0.012, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xc8ff47).multiplyScalar(1.6) }), { p: [0, -0.076, 0], cast: false });
-  const under = glow(tilt, 0xc8ff47, 0.22, [0, -0.11, 0], 0.35);
-  // antenna with a light on the end
-  add(tilt, cyl(0.0022, 0.003, 0.05, 6), trim, { p: [0.03, 0.094, -0.01], r: [0, 0, -0.2], cast: false });
-  const tipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3b4e).multiplyScalar(1.6) });
-  add(tilt, sphere(0.0085, 12, 10), tipMat, { p: [0.036, 0.122, -0.01], cast: false });
-  const tipGlow = glow(tilt, 0xff3b4e, 0.07, [0.036, 0.122, -0.01], 0.6);
-  // two stubby fins that flap
-  const fins = [];
-  for (const sx of [-1, 1]) { const f = group(tilt, { p: [sx * 0.086, 0.0, -0.005] }); add(f, rbox(0.014, 0.05, 0.07, 0.007, 3), shell, { p: [sx * 0.012, 0, 0], cast: false }); add(f, rbox(0.004, 0.034, 0.05, 0.002, 1), new THREE.MeshStandardMaterial({ color: 0x6ea8ff, roughness: 0.4 }), { p: [sx * 0.0205, 0, 0], cast: false }); fins.push(f); }
-  // little screw heads and a serial plate: he is a real object
-  for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) add(tilt, cyl(0.0035, 0.0035, 0.002, 8), trim, { p: [sx * 0.058, sy * 0.045, 0.062], r: [Math.PI / 2, 0, 0], cast: false });
-  add(tilt, rbox(0.03, 0.01, 0.002, 0.001, 1), new THREE.MeshStandardMaterial({ color: 0xb08a48, metalness: 1, roughness: 0.35 }), { p: [0, -0.02, -0.0665], cast: false });
-
-  // the face: two eyes on a little screen
-  const F = { mood: 'idle', lx: 0, ly: 0, talk: 0, blinkAt: 2 };
-  const face = ctx.screens.add('kuru', 176, 112, (g, t, w, h) => {
-    g.fillStyle = '#07080b'; g.fillRect(0, 0, w, h);
-    const blink = (t % 3.7) > 3.56 || F.mood === 'blink';
-    const ex = F.lx * 12, ey = F.ly * 8;
-    g.fillStyle = '#C8FF47'; g.strokeStyle = '#C8FF47'; g.lineCap = 'round'; g.lineWidth = 9;
-    for (const sx of [-1, 1]) {
-      const cx = w / 2 + sx * 34 + ex, cy = h * 0.44 + ey;
-      if (F.mood === 'happy') { g.beginPath(); g.arc(cx, cy + 8, 15, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); }
-      else if (blink) { g.beginPath(); g.moveTo(cx - 13, cy); g.lineTo(cx + 13, cy); g.stroke(); }
-      else { g.beginPath(); g.roundRect(cx - 12, cy - 17, 24, 34, 11); g.fill(); g.fillStyle = '#07080b'; g.beginPath(); g.arc(cx + 4 + F.lx * 3, cy - 7, 4, 0, 7); g.fill(); g.fillStyle = '#C8FF47'; }
-    }
-    // a tiny mouth that moves when he talks
-    const m = F.talk > 0 ? 3 + Math.abs(Math.sin(t * 17)) * 7 : 0;
-    g.lineWidth = 5; g.beginPath();
-    if (m > 0) { g.roundRect(w / 2 - 8 + ex * 0.6, h * 0.76 + ey * 0.5 - m / 2, 16, m, 3); g.fill(); } else { g.arc(w / 2 + ex * 0.6, h * 0.72 + ey * 0.5, 9, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
-  }, { fps: 15, gain: 1.35 });
-  const facePlane = add(tilt, new THREE.PlaneGeometry(0.126, 0.08), face.mat, { p: [0, 0.004, 0.0705], cast: false, recv: false });
+  // ---------------------------------------------------------------- the little robot (body, face and moods: kuru.js)
+  const K = buildKuru(ctx, room), k = K.root, F = K.face;
   ctx.hit(k, { id: 'guide', label: 'Kuru, your guide', cursor: 'pointer' });
   ctx.envHide = (ctx.envHide || []).concat([k]);
-  void facePlane;
+  G.kuru = K;
+  let arriveMood = null;                                   // an expression saved for the moment he gets where he is going
+  const onArrive = (name, secs) => { arriveMood = [name, secs]; };
 
   // ---------------------------------------------------------------- the speech bubble
   const el = document.createElement('div'); el.id = 'guide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kuru, your guide');
@@ -102,20 +66,23 @@ export async function buildGuide(ctx) {
     if (st.item && nz > 0) mini.push({ label: `Skip to ${pretty(G.stops[nz].zone)}`, go: () => show(nz) });
     mini.push({ label: 'End tour', go: () => G.stop() });
     say(st.say, acts, mini, { prog: `${G.i + 1} / ${G.stops.length} · ${pretty(st.zone)}` });
+    onArrive(st.item ? 'proud' : last ? 'happy' : 'excited', 1.7);
   }
-  const pause = () => { G.touring = false; G.paused = true; hush(); };
+  const pause = () => { G.touring = false; G.paused = true; hush(); K.mood('thinking', 2.2); };
   G.start = (full) => { G.stops = buildStops(full); G.touring = true; G.paused = false; try { sessionStorage.setItem('kk-kuru', '1'); } catch (e) { /* */ } show(0); };
   G.resume = () => { G.touring = true; G.paused = false; show(G.i); };
   G.stop = (quiet) => {
     const was = G.touring; G.touring = false; G.paused = false;
-    if (was && !quiet) { ctx.nav.release(); say("Tour's over. Wander as you like, and click me if you want directions.", [], [], { hold: 5 }); F.mood = 'happy'; setTimeout(() => { F.mood = 'idle'; }, 1600); } else if (!quiet) hush();
+    if (was && !quiet) { ctx.nav.release(); say("Tour's over. Wander as you like, and click me if you want directions.", [], [], { hold: 5 }); K.mood('happy', 2.2); K.wave(1.6); } else if (!quiet) hush();
   };
   G.interrupt = () => { if (G.driving) return; if (G.touring) pause(); else if (B.open && !B.hideAt) hush(); };
   G.menu = () => {
     if (G.touring) return;
+    const wasAsleep = K.is() === 'sleepy'; G.poke?.();
     const go = (z) => () => { hush(); ctx.nav.go(z); };
     const acts = G.paused ? [{ label: 'Resume tour', primary: true, go: G.resume }] : [{ label: 'Quick tour', primary: true, go: () => G.start(false) }, { label: 'Show me everything', go: () => G.start(true) }];
     say(G.paused ? 'Shall we carry on, or somewhere else?' : 'Where to?', acts, [{ label: 'Videos', go: go('videos') }, { label: 'AI Agents', go: go('ai') }, { label: 'Design & 3D', go: go('design') }, { label: 'Say hello', go: go('contact') }, { label: 'Never mind', go: hush }]);
+    K.mood(wasAsleep ? 'surprised' : 'curious', wasAsleep ? 1.1 : 2.4);
     ctx.eggs?.trigger?.('guide');
   };
   G.key = (e) => {
@@ -124,12 +91,13 @@ export async function buildGuide(ctx) {
     if (e.key === 'ArrowLeft') { if (G.i > 0) show(G.i - 1); return true; }
     return false;
   };
-  G.cheer = () => { F.mood = 'happy'; S.spin = TAU; setTimeout(() => { F.mood = 'idle'; }, 1500); };
+  G.cheer = () => { K.mood('love', 1.7); S.spin = TAU; setTimeout(() => K.mood('dizzy', 0.9), 1700); };   // a secret found: heart eyes, a spin, and a moment to recover from it
   G.greet = () => {
     let seen = false; try { seen = !!sessionStorage.getItem('kk-kuru'); } catch (e) { /* */ }
     if (seen || location.hash.length > 1) return;
+    K.mood('happy', 2.6); K.wave(2.2);
     say("Hi, I'm Kuru. I look after this room. Want me to show you around?", [{ label: 'Quick tour', primary: true, go: () => G.start(false) }, { label: 'Show me everything', go: () => G.start(true) }],
-      [{ label: "I'll wander", go: () => { try { sessionStorage.setItem('kk-kuru', '1'); } catch (e) { /* */ } say('Okay. Drag to look, click the floor to walk. Click me if you get lost. There is soft music too: press M.', [], [], { hold: 7 }); } }]);
+      [{ label: "I'll wander", go: () => { try { sessionStorage.setItem('kk-kuru', '1'); } catch (e) { /* */ } say('Okay. Drag to look, click the floor to walk. Click me if you get lost. There is soft music too: press M.', [], [], { hold: 7 }); K.mood('wink', 1.6); } }]);
   };
   document.getElementById('guideBtn')?.addEventListener('click', () => (G.touring ? G.stop() : B.open && !B.hideAt ? hush() : G.menu()));
   window.addEventListener('room-ready', () => setTimeout(G.greet, 1400), { once: true });
@@ -155,7 +123,12 @@ export async function buildGuide(ctx) {
     out.x = clamp(out.x, -3.42, 3.42); out.z = clamp(out.z, -2.82, 2.82); out.y = clamp(out.y, 0.55, 2.35);
     return has;
   }
-  let lastHover = 0;
+  // what the visitor last did, and when: left alone long enough he dozes off
+  let lastActive = 0, fidgetAt = 9, lit = true, side = 0, dozing = false;
+  const active = () => { lastActive = ctx.state.t; };
+  G.poke = active;
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, active, { passive: true });
+  const _lastCam = new THREE.Vector3(), _lastQ = new THREE.Quaternion();
   ctx.tick((t, dt) => {
     const has = wish(_t, _i);
     const far = S.pos.distanceTo(_t);
@@ -163,26 +136,34 @@ export async function buildGuide(ctx) {
     _p.copy(S.pos); S.pos.lerp(_t, kf);
     S.vel.copy(S.pos).sub(_p).divideScalar(Math.max(dt, 1e-3));
     const speed = S.vel.length();
-    k.position.copy(S.pos); k.position.y += Math.sin(t * 2.2) * 0.016 + Math.sin(t * 3.7) * 0.004 + Math.sin(Math.PI * clamp(far / 2.5)) * 0.0;
+    k.position.copy(S.pos); k.position.y += Math.sin(t * 2.2) * 0.016 + Math.sin(t * 3.7) * 0.004 + K.dy;
     // face the visitor when settled, the way he is going when he is moving, and glance at what he is showing
     const toCam = Math.atan2(cam.position.x - S.pos.x, cam.position.z - S.pos.z);
-    let want = toCam;
+    let want = toCam; side = 0;
     if (speed > 0.9) want = Math.atan2(S.vel.x, S.vel.z);
-    else if (has) { const toIt = Math.atan2(_i.x - S.pos.x, _i.z - S.pos.z); let d = toIt - toCam; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; want = toCam + d * (0.28 + 0.2 * Math.sin(t * 0.7)); F.lx = clamp(-d * 0.7, -1, 1); }
+    else if (has) { const toIt = Math.atan2(_i.x - S.pos.x, _i.z - S.pos.z); let d = toIt - toCam; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; want = toCam + d * (0.28 + 0.2 * Math.sin(t * 0.7)); F.lx = clamp(d * 0.7, -1, 1); side = Math.abs(d) > 0.12 ? Math.sign(d) : 0; }
     if (!has || speed > 0.9) F.lx = lerp(F.lx, 0, 0.1);
     let dy = want - S.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU;
     S.yaw += dy * (1 - Math.exp(-dt * 6));
     if (S.spin > 0) S.spin = Math.max(0, S.spin - dt * 9);
     k.rotation.y = S.yaw + S.spin;
     k.scale.setScalar(lerp(k.scale.x, S.size, 1 - Math.exp(-dt * 3))); // he shrinks a little for close-ups so he never hides the piece
-    tilt.rotation.x = clamp(speed * 0.12, 0, 0.45) + Math.sin(t * 1.3) * 0.03;
-    tilt.rotation.z = Math.sin(t * 1.7) * 0.04;
-    const flap = 0.25 + Math.min(1, speed * 0.6) * 0.5;
-    fins[0].rotation.z = 0.25 + Math.sin(t * (7 + speed * 5)) * flap; fins[1].rotation.z = -fins[0].rotation.z;
-    const party = ctx.state.party ? 1 : 0;
-    jet.material.color.setHSL(party ? (t * 0.5) % 1 : 0.2, 1, 0.56).multiplyScalar(1.3 + Math.min(1.2, speed * 0.5)); under.material.opacity = 0.28 + Math.min(0.4, speed * 0.2);
-    const pulse = F.talk > 0 ? 0.6 + 0.4 * Math.sin(t * 14) : 0.5 + 0.2 * Math.sin(t * 2);
-    tipMat.color.setRGB(1.6 * pulse + 0.3, 0.37 * pulse, 0.49 * pulse); tipGlow.material.opacity = 0.25 + pulse * 0.5;
+
+    // ---- how he feels ----
+    if (cam.position.distanceToSquared(_lastCam) > 1e-6 || Math.abs(cam.quaternion.dot(_lastQ)) < 0.999999) { active(); _lastCam.copy(cam.position); _lastQ.copy(cam.quaternion); }
+    if (arriveMood && speed < 0.45 && far < 0.35) { K.mood(...arriveMood); arriveMood = null; }
+    if (ctx.state.lightsOn !== lit) { lit = ctx.state.lightsOn; K.mood(lit ? 'happy' : 'surprised', 1.5); }          // someone hit the light switch
+    const asleep = t - lastActive > 45 && !B.open && !G.touring;
+    if (dozing && !asleep) K.mood('surprised', 0.9);                                                      // woken up
+    dozing = asleep;
+    const base = asleep ? 'sleepy' : speed > 1.1 ? 'focused' : ctx.state.party ? 'excited' : (ctx.state.music && !B.open) ? 'music' : 'idle';
+    if (base === 'idle' && !B.open && !has && t > fidgetAt) {                                                          // small signs of life when nothing is happening
+      fidgetAt = t + 6 + Math.random() * 6;
+      const r = Math.random();
+      if (r < 0.45) { F.lx = (Math.random() - 0.5) * 1.8; F.ly = (Math.random() - 0.5) * 1.2; setTimeout(() => { F.lx = 0; F.ly = 0; }, 1300); }
+      else K.mood(r < 0.62 ? 'wink' : r < 0.8 ? 'curious' : r < 0.92 ? 'happy' : 'proud', 1.3);
+    }
+    K.update(t, dt, { speed, base, side: B.open || G.touring ? side : 0 });
 
     // bubble: typewriter + follow him on screen
     if (B.open) {
@@ -200,6 +181,5 @@ export async function buildGuide(ctx) {
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
     } else F.talk = 0;
-    if (t - lastHover > 6 && !B.open && !has) { lastHover = t; F.ly = Math.sin(t) * 0.3; }
   });
 }
