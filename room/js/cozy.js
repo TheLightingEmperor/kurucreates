@@ -603,14 +603,21 @@ export async function buildCozy(ctx) {
     add(ph, tube(cord, 0.002, 4, 480), M.paint(0xb3352f, 0.4), { cast: false });
     ctx.parts.wallPhone = { g: ph, handset: hs }; ctx.hit(ph, { id: 'zone:contact', label: 'Say hello', cursor: 'pointer' });
     // key hooks + keys + a tote
-    const kh = group(room, { p: [x1 - 0.001, 1.6, 1.42], r: [0, -Math.PI / 2, 0] });
+    const kh = group(room, { p: [x1 - 0.001, 1.76, 2.83], r: [0, -Math.PI / 2, 0] });   // above the wall phone, by the door's handle side (it used to sit under the review frames)
     add(kh, boxUV(rbox(0.3, 0.07, 0.016, 0.006, 2), 0.3), M.oak, { p: [0, 0, 0.008] });
     for (let i = 0; i < 4; i++) add(kh, tube([[-0.1 + i * 0.066, 0, 0.016], [-0.1 + i * 0.066, -0.01, 0.035], [-0.1 + i * 0.066, 0.006, 0.042]], 0.003, 6, 8), M.brass);
     add(kh, new THREE.TorusGeometry(0.014, 0.0015, 5, 16), M.chrome, { p: [-0.1, -0.028, 0.036] });
     add(kh, extrude([[0, 0], [0.012, 0], [0.012, -0.03], [0.008, -0.034], [0.008, -0.04], [0.004, -0.044], [0, -0.04]], 0.002, 0.0005), M.brass, { p: [-0.108, -0.04, 0.035] });
     add(kh, rbox(0.03, 0.05, 0.004, 0.006, 2), M.paint(0xc8ff47, 0.5), { p: [-0.085, -0.066, 0.038], r: [0, 0, 0.2] });
-    // headphones spare on the second hook? a cap instead
-    add(kh, new THREE.SphereGeometry(0.085, 20, 12, 0, TAU, 0, Math.PI / 2), (() => { const m = M.fabric(0x1c1c20, { scale: 10 }); m.side = THREE.DoubleSide; return m; })(), { p: [0.1, -0.03, 0.07], r: [0.9, 0, 0], s: [1, 0.85, 1.1] });
+    { // a baseball cap on the last hook: crown facing the room, brim hanging down
+      const cap = group(kh, { p: [0.098, -0.078, 0.018], r: [0.1, 0, 0.07] });
+      const capM = M.fabric(0x1c1c20, { scale: 10 }); capM.side = THREE.DoubleSide;
+      add(cap, xf(new THREE.SphereGeometry(0.08, 30, 14, 0, TAU, 0, Math.PI / 2), { r: [Math.PI / 2, 0, 0], s: [1, 0.8, 1] }), capM);
+      const brim = new THREE.Shape(); brim.moveTo(-0.073, 0); brim.absellipse(0, 0, 0.073, 0.088, Math.PI, TAU, false); brim.closePath();
+      add(cap, extrude(brim, 0.004, 0.0012, null, 24), capM, { p: [0, -0.068, 0.012], r: [-0.42, 0, 0] });
+      add(cap, sphere(0.0075, 12, 8), capM, { p: [0, 0, 0.065], s: [1, 1, 0.5], cast: false });
+      add(cap, rbox(0.03, 0.014, 0.002, 0.001, 1), M.paint(0xc8ff47, 0.5), { p: [0, -0.034, 0.0565], r: [-0.55, 0, 0], cast: false });
+    }
     // shoes by the door + skateboard leaning on the wall
     { // a pair of canvas sneakers, kicked off: rubber sole with toe spring, shaped upper, toe cap, padded collar, laces
       const side = { radial: 20, sub: 5, side: [1, 0, 0] };
@@ -669,9 +676,9 @@ export async function buildCozy(ctx) {
       return t;
     };
     frame(room, 0.5, 0.7, poster('VANRAJ', 'KING OF THE FOREST', './design/media/vr-wide.jpg', BRAND.film), [3.599, 1.72, -2.35], [0, -Math.PI / 2, 0]);
-    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', './design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.7, -2.45], [0, Math.PI / 2, 0]);
+    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', './design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.4, -2.44], [0, Math.PI / 2, 0]);
     const type = label(512, 720, (x, w, h) => { x.fillStyle = '#e9e2d0'; x.fillRect(0, 0, w, h); x.fillStyle = '#16171a'; x.font = `150px ${FONT.disp}`; x.textAlign = 'left'; ['STORY', 'FIRST.'].forEach((l, i) => x.fillText(l, 40, 190 + i * 132)); x.fillStyle = '#b3352f'; x.fillRect(40, 350, 120, 10); x.fillStyle = '#16171a'; x.font = `17px ${FONT.mono}`; ['built to stop the scroll.', '', 'films, forms & agents', 'est. somewhere around', '3 a.m.'].forEach((l, i) => x.fillText(l, 40, 420 + i * 28)); x.font = `13px ${FONT.mono}`; x.fillText('N° 042 / 100', 40, 680); });
-    frame(room, 0.42, 0.59, type, [-3.599, 2.2, -2.42], [0, Math.PI / 2, 0.0], { mat: M.oak });
+    frame(room, 0.42, 0.59, type, [-3.599, 2.12, -2.44], [0, Math.PI / 2, 0.0], { mat: M.oak });   // hung clear above the Scrambler one-sheet (they used to overlap)
     // the wall behind you when you walk in: a salon hang of the work itself
     const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'db-p2-01-cp-and-yamuna'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'db-p2-04-india-gate']];
     hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
@@ -737,11 +744,20 @@ export async function buildCozy(ctx) {
     ctx.hit(bin, { id: 'egg:bin', label: 'Drafts', cursor: 'pointer' });
     // backpack slumped against the drawer unit
     const bp = group(room, { p: [-2.02, 0, -2.0 + 0.62], r: [0, 0.5, -0.12], name: 'backpack' });
-    bp.position.set(-1.98, 0, -1.55);
+    bp.position.set(-1.86, 0, -1.3);   // clear of the bin
     add(bp, cushion(0.3, 0.44, 0.18, { puff: 0.5, seg: 14, seed: 77 }), M.fabric(0x25364a, { scale: 26, n: 0.7 }), { p: [0, 0.23, 0] });
     add(bp, cushion(0.24, 0.2, 0.07, { puff: 0.6, seg: 10, seed: 78 }), M.fabric(0x1e2c3d, { scale: 26, n: 0.7 }), { p: [0, 0.16, 0.11] });
     add(bp, tube([[-0.08, 0.44, 0], [0, 0.5, 0], [0.08, 0.44, 0]], 0.008, 6, 10), M.fabric(0x1e2c3d));
     add(bp, rbox(0.04, 0.012, 0.004, 0.002, 1), M.paint(0xc8ff47, 0.5), { p: [0.06, 0.25, 0.146], cast: false });
+    {
+      const zip = [tube([[-0.135, 0.3, 0.05], [-0.125, 0.4, 0.045], [-0.07, 0.462, 0.04], [0, 0.478, 0.038], [0.07, 0.462, 0.04], [0.125, 0.4, 0.045], [0.135, 0.3, 0.05]], 0.0035, 6, 30),   // main zip over the top
+        tube([[-0.1, 0.235, 0.152], [-0.05, 0.25, 0.158], [0.05, 0.25, 0.158], [0.1, 0.235, 0.152]], 0.003, 6, 16)];                                                                              // front pocket zip
+      add(bp, merge(zip), M.paint(0x0f141c, 0.6), { cast: false });
+      add(bp, merge([xf(rbox(0.008, 0.026, 0.004, 0.002, 1), { p: [0.132, 0.285, 0.056], r: [0, 0, 0.15] }), xf(rbox(0.008, 0.024, 0.004, 0.002, 1), { p: [0.098, 0.222, 0.156], r: [0, 0, -0.4] })]), M.chrome, { cast: false });
+      add(bp, cushion(0.05, 0.16, 0.12, { puff: 0.3, seg: 8, seed: 79 }), M.fabric(0x1e2c3d, { scale: 26, n: 0.7 }), { p: [0.165, 0.12, 0] });                                                         // side pocket
+      add(bp, merge([xf(cyl(0.03, 0.03, 0.2, 18), { p: [0.168, 0.21, 0] }), xf(cyl(0.02, 0.028, 0.03, 18), { p: [0.168, 0.325, 0] })]), M.alu);                                                         // steel bottle in it
+      add(bp, cyl(0.021, 0.021, 0.022, 18), M.black, { p: [0.168, 0.35, 0] });
+    }
     // floor cushion (pouf) near the design corner
     { // a round knitted pouf: a squashed ball, flat where it sits, gathered into a button at the top
       const g = new THREE.SphereGeometry(0.32, 56, 30), q = g.attributes.position;
