@@ -16,7 +16,7 @@
 <link rel="preload" as="image" href="./room/poster-tall.jpg" media="(max-aspect-ratio: 4/5)" />
 <link rel="stylesheet" href="./room/room.css" />
 <!-- the room's code is one built file (tools/build.mjs); the avatar and its decoder start downloading with it -->
-<link rel="modulepreload" href="./room/dist/room-76b6152753.js" />
+<link rel="modulepreload" href="./room/dist/room-490df5a302.js" />
 <link rel="preload" href="./room/models/karan-avatar.glb" as="fetch" crossorigin />
 <link rel="preload" href="./room/vendor/three/addons/libs/draco/gltf/draco_wasm_wrapper.js" as="fetch" crossorigin />
 <link rel="preload" href="./room/vendor/three/addons/libs/draco/gltf/draco_decoder.wasm" as="fetch" crossorigin />
@@ -68,7 +68,7 @@
   <div class="inner">
     <p class="logo">KARAN KOTHARI</p>
     <div class="track"><div id="bar"></div></div>
-    <p id="step" class="mono">Unlocking the door</p>
+    <p id="step" class="mono">Preparing the experience</p>
     <p class="fine"><a href="/classic/">Prefer the flat site?</a></p>
   </div>
 </div>
@@ -99,7 +99,7 @@
   window.addEventListener('error', function (e) { if (document.body.classList.contains('ready')) return; var s = document.getElementById('step'); if (s) s.innerHTML = 'This browser could not open the room. <a href="/classic/" style="color:#C8FF47">Use the flat site instead</a>.'; });
 </script>
 <!-- boot:start -->
-<script type="module" src="./room/dist/room-76b6152753.js"></script>
+<script type="module" src="./room/dist/room-490df5a302.js"></script>
 <!-- boot:end -->
 </body>
 </html>

@@ -184,7 +184,7 @@ body.in #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 #loader .logo { display: none; }
 .track { height: 2px; background: var(--w10); width: min(260px, 60vw); margin: 0 auto 12px; overflow: hidden; }
 #bar { height: 100%; background: var(--lime); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
-#step { min-height: 1.4em; color: var(--w50); margin: 0; }
+#step { min-height: 1.4em; color: rgba(240, 237, 230, .78); margin: 0; }
 #loader .fine { margin-top: 14px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; }
 #loader .fine a { color: var(--w50); }
 

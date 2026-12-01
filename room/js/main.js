@@ -261,13 +261,12 @@ ctx.warm = (obj) => {
   p.then(show, show);
 };
 
-const barEl = document.getElementById('bar'), stepEl = document.getElementById('step');
+const barEl = document.getElementById('bar'); // the loader says one thing ("Preparing the experience"); only the bar moves
 const tickUI = () => new Promise((r) => setTimeout(r, 0));
 async function boot() {
   resize();
   for (let i = 0; i < stages.length; i++) {
     const [label, fn] = stages[i];
-    if (stepEl) stepEl.textContent = label;
     if (barEl) barEl.style.transform = `scaleX(${(i + 0.4) / (stages.length + 1)})`;
     await tickUI();
     if (i === 2) await fonts; // labels are painted from here on
@@ -279,7 +278,6 @@ async function boot() {
   // light budget: every real light is paid for by every lit pixel, so keep only the ones that earn it
   if (ctx.lights.ai?.rect) ctx.lights.ai.rect.visible = false;
   if (ctx.lights.string?.lights?.[1]) { ctx.lights.string.lights[1].visible = false; ctx.lights.string.lights[0].intensity = ctx.lights.string.lights[2].intensity = 4.2; }
-  if (stepEl) stepEl.textContent = 'Switching on the lamps';
   if (barEl) barEl.style.transform = 'scaleX(0.94)';
   await tickUI();
   // compile every shader in parallel (off the main thread where the browser allows) before anything draws

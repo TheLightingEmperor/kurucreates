@@ -75,7 +75,7 @@ export function extrude(outline, depth, bevel = 0.004, holes = null, curveSeg = 
   const s = (outline instanceof THREE.Shape) ? outline : new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
   if (holes) for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   const g = new THREE.ExtrudeGeometry(s, {
-    depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: curveSeg,
+    depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: curveSeg > 20 ? 5 : 2, curveSegments: curveSeg,
   });
   return g;
 }
@@ -201,6 +201,28 @@ export function cushion(w, h, d, { puff = 0.35, seg = 14, r = 0.04, sag = 0, see
 }
 
 // assign UVs from world-ish position so a tiling texture keeps one scale across many boxes
+// a throw pillow: two skins sewn at the rim, fat in the middle, pinched at the corners (lies in XY, thick along Z)
+export function pillow(w, h, t, { seg = 32, pinch = 0.07, seed = 1 } = {}) {
+  const pos = [], uv = [], idx = [], R = rng(seed), ph = [R() * 9, R() * 9, R() * 9], n = seg + 1;
+  for (const side of [1, -1]) for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+    const u = (i / seg) * 2 - 1, v = (j / seg) * 2 - 1;
+    const x = u * (w / 2) * (1 - pinch * (1 - v * v)), y = v * (h / 2) * (1 - pinch * (1 - u * u)); // edges bow in between the corners
+    const fill = Math.pow(1 - Math.pow(Math.abs(u), 2.6), 0.55) * Math.pow(1 - Math.pow(Math.abs(v), 2.6), 0.55);
+    // stuffing never sits evenly, and the cover pulls into faint folds toward each corner
+    const lump = 1 + Math.sin(u * 5 + ph[0]) * Math.sin(v * 4 + ph[1]) * 0.06 + Math.sin((Math.abs(u) - Math.abs(v)) * 16 + ph[2]) * 0.035 * Math.abs(u * v);
+    pos.push(x, y, side * (t / 2) * fill * lump); uv.push((u + 1) / 2, (v + 1) / 2);
+  }
+  for (let sd = 0; sd < 2; sd++) for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+    const a = sd * n * n + j * n + i, b = a + 1, c = a + n, d = c + 1;
+    if (sd === 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 export function boxUV(geo, metres = 1, offset = [0, 0, 0]) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   const p = g.attributes.position, n = g.attributes.normal;

@@ -1,7 +1,8 @@
 // cozy.js — everything that makes the room lived-in: couch, cat, books, plants, lamps, fridge,
 // the door corner (contact), wall art, dust in the light.
+import { buildCat } from './cat.js';
 import * as THREE from 'three';
-import { rbox, box, cyl, add, group, boxUV, merge, xf, rng, glow, tube, lathe, TAU, sphere, cushion, cable, loft, clamp, lerp, smooth, blobShadow, extrude, roundedRectShape } from './kit.js';
+import { rbox, box, cyl, add, group, boxUV, merge, xf, rng, glow, tube, lathe, TAU, sphere, cushion, pillow, cable, loft, clamp, lerp, smooth, blobShadow, extrude, roundedRectShape } from './kit.js';
 import { canvas, tex, roundRect } from './tex.js';
 import { FONT, BRAND } from './screens.js';
 
@@ -63,9 +64,9 @@ export async function buildCozy(ctx) {
     // piping along the front edge
     add(couch, tube([[-W / 2 + 0.2, 0.395, Dp / 2 - 0.02], [0, 0.398, Dp / 2 - 0.016], [W / 2 - 0.2, 0.395, Dp / 2 - 0.02]], 0.006, 6, 20), M.fabric(0x242d21), { cast: false });
     // throw pillows
-    add(couch, cushion(0.4, 0.4, 0.13, { puff: 0.8, seg: 14, seed: 41 }), M.fabric(0xb5832c, { scale: 14, n: 0.9, weave: 'knitN' }), { p: [-0.62, 0.74, -0.06], r: [-0.42, 0.25, 0.12] });
-    add(couch, cushion(0.36, 0.36, 0.12, { puff: 0.8, seg: 14, seed: 42 }), M.fabric(0x8a4630, { scale: 20, n: 0.7 }), { p: [-0.3, 0.7, -0.02], r: [-0.5, -0.2, -0.1] });
-    add(couch, cushion(0.34, 0.22, 0.11, { puff: 0.8, seg: 12, seed: 43 }), M.fabric(0xd9d2c0, { scale: 12, n: 1.0, weave: 'knitN' }), { p: [0.56, 0.66, 0.0], r: [-0.55, -0.3, 0.05] });
+    add(couch, pillow(0.42, 0.42, 0.17, { seed: 41 }), M.fabric(0xb5832c, { scale: 14, n: 0.9, weave: 'knitN' }), { p: [-0.62, 0.74, -0.06], r: [-0.42, 0.25, 0.12] });
+    add(couch, pillow(0.38, 0.38, 0.16, { seed: 42 }), M.fabric(0x8a4630, { scale: 20, n: 0.7 }), { p: [-0.3, 0.7, -0.02], r: [-0.5, -0.2, -0.1] });
+    add(couch, pillow(0.36, 0.24, 0.14, { seed: 43, pinch: 0.05 }), M.fabric(0xd9d2c0, { scale: 12, n: 1.0, weave: 'knitN' }), { p: [0.56, 0.66, 0.0], r: [-0.55, -0.3, 0.05] });
     // knit blanket thrown over the far arm: a sheet that follows the arm then falls
     {
       const g = new THREE.PlaneGeometry(0.62, 1.1, 22, 36);
@@ -87,52 +88,8 @@ export async function buildCozy(ctx) {
     blobShadow(room, 2.3, 1.4, [0.42, 0, 0.5], 0.55).rotation.z = Math.PI / 2;
   }
 
-  // ---------- the cat (a black cat, asleep on the couch) ----------
-  {
-    const cat = group(couch, { p: [0.36, 0.552, 0.12], r: [0, 2.2, 0], s: 1.12, name: 'cat' });
-    const fur = new THREE.MeshPhysicalMaterial({ color: 0x0d0c0d, roughness: 0.9, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.34, 0.32, 0.38), normalMap: M.rep(M.D.pileN, 2, 2), normalScale: new THREE.Vector2(0.45, 0.45) });
-    const bodyG = group(cat);
-    // a croissant: shoulders by the head, a round haunch, back to a tucked rump
-    const arc = [], RXS = [0.05, 0.066, 0.074, 0.078, 0.08, 0.078, 0.07, 0.056, 0.036], RZS = [0.046, 0.058, 0.064, 0.068, 0.07, 0.068, 0.06, 0.048, 0.03];
-    for (let i = 0; i <= 8; i++) { const a = 0.35 + (i / 8) * 4.3, rr = 0.108 - i * 0.003; arc.push({ p: [Math.cos(a) * rr, 0.05 + Math.sin(i / 8 * Math.PI) * 0.016, Math.sin(a) * rr], rx: RXS[i], rz: RZS[i] }); }
-    add(bodyG, loft(arc, { radial: 18, sub: 6, side: [0, 1, 0] }), fur, { name: 'catBody' });
-    // tail curling round the front, tip by the nose
-    const tail = [];
-    for (let i = 0; i <= 10; i++) { const a = 4.5 + (i / 10) * 2.3, rr = 0.15 + i * 0.003; tail.push({ p: [Math.cos(a) * rr, 0.024, Math.sin(a) * rr], rx: 0.021 - i * 0.0011, rz: 0.021 - i * 0.0011 }); }
-    const tailM = add(cat, loft(tail, { radial: 10, sub: 5, side: [0, 1, 0] }), fur);
-    // head resting on the paws, outside the curl so it reads
-    const head = group(cat, { p: [0.148, 0.074, 0.012], r: [0.12, 1.05, 0.1], name: 'catHead' });
-    add(head, sphere(0.052, 22, 16), fur, { s: [1.08, 0.9, 1.0] });
-    add(head, sphere(0.024, 12, 10), fur, { p: [0, -0.014, 0.042], s: [1.25, 0.72, 0.9] });
-    add(head, sphere(0.03, 12, 10), fur, { p: [-0.03, -0.012, 0.022], s: [1, 0.8, 0.9] }); add(head, sphere(0.03, 12, 10), fur, { p: [0.03, -0.012, 0.022], s: [1, 0.8, 0.9] });
-    const ears = [];
-    for (const sx of [-1, 1]) { const e = group(head, { p: [sx * 0.032, 0.034, -0.004], r: [-0.12, 0, sx * -0.3] }); add(e, lathe([[0.024, 0], [0.016, 0.022], [0.0001, 0.046]], 4), fur, { r: [0, Math.PI / 4, 0], s: [1, 1, 0.5] }); add(e, lathe([[0.015, 0.003], [0.009, 0.02], [0.0001, 0.034]], 4), M.paint(0x4a2f33, 0.9), { p: [0, 0.002, 0.005], r: [0, Math.PI / 4, 0], s: [1, 1, 0.28], cast: false }); ears.push(e); }
-    add(head, sphere(0.0052, 8, 6), M.paint(0x3a2226, 0.45), { p: [0, -0.007, 0.064], cast: false });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xc8ff47).multiplyScalar(1.8) });
-    const eyes = [];
-    for (const sx of [-1, 1]) { const e = add(head, sphere(0.0095, 12, 8), eyeMat, { p: [sx * 0.022, 0.008, 0.044], s: [1, 0.06, 0.5], cast: false }); eyes.push(e); add(head, sphere(0.0034, 6, 6), M.black, { p: [sx * 0.022, 0.008, 0.049], s: [0.45, 1.7, 0.4], cast: false }); }
-    // whiskers
-    const wh = [];
-    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) wh.push(xf(cyl(0.0004, 0.0004, 0.06, 3), { p: [sx * 0.042, -0.012 + i * 0.004, 0.05], r: [0, 0, Math.PI / 2 + sx * (0.16 - i * 0.16)] }));
-    add(head, merge(wh), M.paint(0xd8d8d8, 0.6), { cast: false });
-    // front paws under the chin
-    for (const sx of [-1, 1]) add(cat, sphere(0.02, 10, 8), fur, { p: [0.165 + sx * 0.004, 0.02, 0.04 + sx * 0.024], s: [1.5, 0.8, 1] });
-    ctx.parts.cat = { g: cat, body: bodyG, head, ears, eyes, tail: tailM, awake: 0, awakeUntil: -1 };
-    ctx.hit(cat, { id: 'egg:cat', label: 'The cat', cursor: 'pointer' });
-    const base = head.rotation.clone();
-    ctx.tick((t, dt) => {
-      const C = ctx.parts.cat;
-      const want = t < C.awakeUntil ? 1 : 0;
-      C.awake += (want - C.awake) * Math.min(1, dt * 5);
-      const br = Math.sin(t * 1.6);
-      bodyG.scale.set(1 + br * 0.012, 1 + br * 0.035, 1 + br * 0.012);
-      head.rotation.x = base.x - C.awake * 0.5; head.rotation.y = base.y + C.awake * 0.45; head.position.y = 0.074 + C.awake * 0.034 + br * 0.002;
-      const tw = Math.max(0, Math.sin(t * 0.7 + 1) - 0.93) * 14; // an ear flick now and then
-      ears[0].rotation.z = 0.3 + Math.sin(t * 40) * 0.12 * tw; ears[1].rotation.z = -0.3;
-      for (const e of eyes) e.scale.y = lerp(0.06, 0.85, C.awake) * (((t * 0.31) % 1 > 0.97 && C.awake > 0.5) ? 0.1 : 1);
-      tailM.rotation.y = Math.sin(t * 1.1) * 0.03 + Math.max(0, Math.sin(t * 0.45)) * Math.sin(t * 5) * 0.04 * (1 + C.awake * 2);
-    });
-  }
+  // ---------- the cat (a black cat, asleep on the couch): cat.js ----------
+  buildCat(ctx, couch, { p: [0.36, 0.552, 0.12], r: [0, 2.2, 0], s: 1.12 });
 
   // ---------- coffee table ----------
   {
@@ -558,8 +515,17 @@ export async function buildCozy(ctx) {
     const bodyShape = new THREE.Shape();
     bodyShape.moveTo(0, 0); bodyShape.bezierCurveTo(0.2, -0.02, 0.22, 0.2, 0.14, 0.26); bodyShape.bezierCurveTo(0.1, 0.3, 0.16, 0.36, 0.13, 0.43); bodyShape.bezierCurveTo(0.1, 0.48, 0.05, 0.4, 0.04, 0.36);
     bodyShape.lineTo(-0.04, 0.36); bodyShape.bezierCurveTo(-0.06, 0.44, -0.12, 0.5, -0.15, 0.44); bodyShape.bezierCurveTo(-0.17, 0.36, -0.1, 0.3, -0.15, 0.25); bodyShape.bezierCurveTo(-0.23, 0.18, -0.2, -0.02, 0, 0);
-    add(gt, extrude(bodyShape, 0.04, 0.006, null, 14), new THREE.MeshPhysicalMaterial({ color: 0x7a1f24, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }), { p: [0, 0, -0.02] });
-    add(gt, extrude([[-0.07, 0.06], [0.09, 0.05], [0.1, 0.26], [0.03, 0.33], [-0.03, 0.33], [-0.09, 0.22]], 0.003, 0.001), M.paint(0xf0ede6, 0.4), { p: [0, 0, 0.026] });
+    add(gt, extrude(bodyShape, 0.032, 0.01, null, 40), new THREE.MeshPhysicalMaterial({ color: 0x7a1f24, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }), { p: [0, 0, -0.016] });
+    { // pickguard: one swept curve under the strings, like the real thing
+      const pg = new THREE.Shape();
+      pg.moveTo(-0.035, 0.345); pg.lineTo(0.035, 0.345); pg.bezierCurveTo(0.06, 0.32, 0.105, 0.3, 0.1, 0.24); pg.bezierCurveTo(0.125, 0.16, 0.13, 0.07, 0.07, 0.045);
+      pg.bezierCurveTo(0.02, 0.03, -0.03, 0.06, -0.05, 0.1); pg.bezierCurveTo(-0.075, 0.16, -0.06, 0.2, -0.075, 0.24); pg.bezierCurveTo(-0.085, 0.29, -0.05, 0.32, -0.035, 0.345);
+      add(gt, extrude(pg, 0.0022, 0.0008, null, 24), new THREE.MeshPhysicalMaterial({ color: 0xece7da, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 }), { p: [0, 0, 0.0262], cast: false });
+      const hw = [xf(rbox(0.082, 0.02, 0.008, 0.003, 2), { p: [0, 0.085, 0.031] })]; // bridge plate + six saddles
+      for (let i = 0; i < 6; i++) hw.push(xf(rbox(0.008, 0.014, 0.006, 0.002, 1), { p: [-0.0275 + i * 0.011, 0.088, 0.037] }));
+      hw.push(xf(cyl(0.006, 0.007, 0.008, 12), { p: [0, -0.008, 0.0], r: [0, 0, 0] }), xf(cyl(0.006, 0.007, 0.008, 12), { p: [-0.118, 0.468, 0.0], r: [0, 0, 0.9] })); // strap buttons
+      add(gt, merge(hw), M.chrome, { cast: false });
+    }
     add(gt, boxUV(xf(rbox(0.045, 0.66, 0.022, 0.008, 2), { p: [0, 0.66, 0.012] }), 0.5), M.darkWood);
     add(gt, extrude([[-0.03, 0], [0.03, 0], [0.04, 0.14], [0.02, 0.18], [-0.035, 0.15]], 0.016, 0.003), M.oak, { p: [0, 0.99, 0.0] });
     const frets = []; for (let i = 0; i < 20; i++) frets.push(xf(box(0.046, 0.002, 0.003), { p: [0, 0.98 - Math.pow(0.9439, i) * 0.6 + 0.02 * 0, 0.0245] }));
@@ -616,11 +582,22 @@ export async function buildCozy(ctx) {
     // headphones spare on the second hook? a cap instead
     add(kh, new THREE.SphereGeometry(0.085, 20, 12, 0, TAU, 0, Math.PI / 2), (() => { const m = M.fabric(0x1c1c20, { scale: 10 }); m.side = THREE.DoubleSide; return m; })(), { p: [0.1, -0.03, 0.07], r: [0.9, 0, 0], s: [1, 0.85, 1.1] });
     // shoes by the door + skateboard leaning on the wall
-    for (const [dx, dz, ry] of [[-0.75, 2.62, 0.3], [-0.62, 2.74, 0.1]]) {
-      const sh = group(room, { p: [x1 + dx, 0, dz], r: [0, ry, 0] });
-      add(sh, rbox(0.1, 0.028, 0.28, 0.012, 2), M.paint(0xe8e4dc, 0.7), { p: [0, 0.014, 0] });
-      add(sh, loft([{ p: [0, 0.055, 0.12], rx: 0.04, rz: 0.035 }, { p: [0, 0.058, 0.04], rx: 0.045, rz: 0.04 }, { p: [0, 0.05, -0.06], rx: 0.045, rz: 0.03 }, { p: [0, 0.04, -0.125], rx: 0.03, rz: 0.016 }], { radial: 16, sub: 4, side: [1, 0, 0] }), M.paint(0x25364a, 0.8));
-      add(sh, sphere(0.034, 12, 8), M.black, { p: [0, 0.066, 0.075], s: [0.9, 0.3, 1.2], cast: false });
+    { // a pair of canvas sneakers, kicked off: rubber sole with toe spring, shaped upper, toe cap, padded collar, laces
+      const side = { radial: 20, sub: 5, side: [1, 0, 0] };
+      const soleG = loft([{ p: [0, 0.013, 0.139], rx: 0.02, rz: 0.012, e: 3 }, { p: [0, 0.013, 0.125], rx: 0.036, rz: 0.013, e: 4 }, { p: [0, 0.013, 0.06], rx: 0.04, rz: 0.013, e: 4 }, { p: [0, 0.013, 0], rx: 0.038, rz: 0.013, e: 4 }, { p: [0, 0.013, -0.06], rx: 0.047, rz: 0.013, e: 4 }, { p: [0, 0.014, -0.11], rx: 0.042, rz: 0.013, e: 4 }, { p: [0, 0.017, -0.138], rx: 0.026, rz: 0.012, e: 3 }, { p: [0, 0.019, -0.147], rx: 0.008, rz: 0.008, e: 2 }], side);
+      const upperG = loft([{ p: [0, 0.056, 0.131], rx: 0.02, rz: 0.03 }, { p: [0, 0.058, 0.118], rx: 0.033, rz: 0.038 }, { p: [0, 0.06, 0.07], rx: 0.038, rz: 0.04 }, { p: [0, 0.054, 0.01], rx: 0.04, rz: 0.034 }, { p: [0, 0.046, -0.05], rx: 0.044, rz: 0.025 }, { p: [0, 0.04, -0.1], rx: 0.04, rz: 0.019 }, { p: [0, 0.035, -0.132], rx: 0.024, rz: 0.013 }, { p: [0, 0.033, -0.14], rx: 0.006, rz: 0.006 }], side);
+      const rubber = [soleG, xf(sphere(1, 18, 12), { p: [0, 0.036, -0.108], s: [0.0425, 0.0215, 0.04] })];   // sole + toe cap
+      const laces = [];
+      for (let k = 0; k < 5; k++) laces.push(xf(cyl(0.0022, 0.0022, 0.036, 6), { p: [0, 0.0955 - k * 0.0056, 0.034 - k * 0.019], r: [0, (k % 2 ? 1 : -1) * 0.3, Math.PI / 2] }));
+      const canvasM = M.fabric(0x25364a, { scale: 46, n: 0.5, sheen: 0.3 }), rubberM = M.paint(0xe8e4dc, 0.62), liningM = M.paint(0x0c0f14, 0.95), laceM = M.paint(0xe9e5dc, 0.8);
+      for (const [dx, dz, ry, rz] of [[-0.75, 2.62, 0.3, 0], [-0.62, 2.76, -0.5, 0]]) {
+        const sh = group(room, { p: [x1 + dx, 0, dz], r: [0, ry, rz] });
+        add(sh, merge(rubber), rubberM);
+        add(sh, upperG, canvasM);
+        add(sh, xf(new THREE.TorusGeometry(0.029, 0.0052, 8, 22), { p: [0, 0.0945, 0.084], r: [Math.PI / 2 + 0.12, 0, 0], s: [1, 1.28, 1] }), canvasM);   // padded collar
+        add(sh, xf(sphere(1, 16, 8), { p: [0, 0.0965, 0.084], s: [0.027, 0.003, 0.036] }), liningM, { cast: false });                               // the dark inside
+        add(sh, merge(laces), laceM, { cast: false });
+      }
     }
     const sk = group(room, { p: [x1 - 0.1, 0, 1.45], r: [0.0, -Math.PI / 2, 1.33], name: 'skateboard' });
     const deck = new THREE.Shape(); deck.absellipse(0, 0, 0.1, 0.1, 0, TAU);
@@ -736,7 +713,24 @@ export async function buildCozy(ctx) {
     add(bp, tube([[-0.08, 0.44, 0], [0, 0.5, 0], [0.08, 0.44, 0]], 0.008, 6, 10), M.fabric(0x1e2c3d));
     add(bp, rbox(0.04, 0.012, 0.004, 0.002, 1), M.paint(0xc8ff47, 0.5), { p: [0.06, 0.25, 0.146], cast: false });
     // floor cushion (pouf) near the design corner
-    add(room, cushion(0.6, 0.24, 0.6, { puff: 0.45, seg: 16, seed: 91, r: 0.1 }), M.fabric(0x8a4630, { weave: 'knitN', scale: 10, n: 1.3 }), { p: [-0.9, 0.13, 2.3], r: [0, 0.4, 0] });
+    { // a round knitted pouf: a squashed ball, flat where it sits, gathered into a button at the top
+      const g = new THREE.SphereGeometry(0.32, 56, 30), q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        let x = q.getX(i), y = q.getY(i), z = q.getZ(i);
+        const ny = y / 0.32, rr = Math.hypot(x, z) / 0.32, th = Math.atan2(z, x);
+        const side = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(ny), 2.2)), 0.5);                     // fuller sides than a ball
+        const gore = 1 - 0.03 * Math.pow(Math.abs(Math.cos(th * 6)), 8) * side;                        // twelve seams round the outside
+        const k = (rr > 1e-4 ? (side * 0.32) / (rr * 0.32) : 1) * gore;
+        x *= k; z *= k;
+        y = ny * 0.135 - (ny > 0 ? 0.03 * Math.exp(-rr * rr * side * side * 40) : 0);                  // the button pulls the top in
+        if (ny < 0) y = Math.max(y, -0.118);                                                           // it sits flat on the floor
+        q.setXYZ(i, x, y, z);
+      }
+      g.computeVertexNormals();
+      const pf = group(room, { p: [-0.9, 0.118, 2.3], r: [0, 0.4, 0], name: 'pouf' });
+      add(pf, g, M.fabric(0x8a4630, { weave: 'knitN', scale: 16, n: 1.4 }));
+      add(pf, xf(sphere(0.022, 14, 10), { p: [0, 0.108, 0], s: [1, 0.45, 1] }), M.fabric(0x6d3625, { scale: 30, n: 0.6 }), { cast: false });
+    }
     blobShadow(room, 0.85, 0.85, [-0.9, 0, 2.3], 0.5);
   }
 
