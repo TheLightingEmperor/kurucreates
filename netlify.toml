@@ -29,6 +29,12 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+# the same page at its usual address: without this rule browsers kept the home page for an hour and missed new versions
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
 # the built room script carries a hash of its contents in its name, so it can be cached for good
 [[headers]]
   for = "/room/dist/*"

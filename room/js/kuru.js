@@ -1,33 +1,31 @@
 // kuru.js — Kuru's body and face. guide.js flies him around and decides what he says; this file is what he
-// looks like and how he feels: a face with a dozen expressions, two small arms that gesture, a springy antenna,
-// thruster rings, and lights that take the colour of his mood.
+// looks like and how he feels: a face with a dozen expressions, a springy antenna, thruster rings, and lights
+// that take the colour of his mood. He has no arms (Karan did not want hands): he gestures with his whole body.
 import * as THREE from 'three';
 import { rbox, cyl, add, group, sphere, glow, clamp, lerp, TAU, lathe, roundedRectShape, blobShadow, merge, xf } from './kit.js';
 
 const LIME = '#C8FF47', INK = '#07080b';
 // eye: rect | arc (^) | shut (‿) | wide | heart | star | spiral       mouth: smile | grin | o | flat | wavy | cat
-// arms: [raise forward, swing out] in radians, for his left and right
-const REST = [0.1, 0.45];
 const MOODS = {
   idle:      { eye: 'rect', mouth: 'smile', led: 0xc8ff47 },
-  happy:     { eye: 'arc', mouth: 'grin', blush: 1, led: 0xc8ff47, arms: [[0, 1.15], [0, 1.15]], wiggle: 0.18 },
-  excited:   { eye: 'star', mouth: 'grin', blush: 0.6, extra: 'sparkle', led: 0xfff27a, arms: [[0, 2.5], [0, 2.5]], wiggle: 0.3, hop: 1 },
-  love:      { eye: 'heart', mouth: 'cat', blush: 1, col: '#FF6B9A', led: 0xff5c8a, arms: [[-2.25, -0.3], [-2.25, -0.3]] },
-  proud:     { eye: 'arc', mouth: 'cat', blush: 0.5, extra: 'sparkle', led: 0xc8ff47, arms: [[-0.35, 0.95], [-0.35, 0.95]] },
-  curious:   { eye: 'rect', sl: 1.2, sr: 0.78, mouth: 'o', extra: 'q', led: 0x6ea8ff, arms: [REST, [-2.0, -0.28]], lean: 0.22 },
-  thinking:  { eye: 'rect', open: 0.78, look: [0.75, -0.85], mouth: 'flat', extra: 'dots', led: 0xffb347, arms: [REST, [-2.0, -0.28]], lean: -0.14 },
-  focused:   { eye: 'rect', open: 0.6, brow: 0.55, mouth: 'flat', led: 0xc8ff47, arms: [[0.95, 0.3], [0.95, 0.3]] },
-  surprised: { eye: 'wide', mouth: 'o', extra: 'bang', led: 0xffffff, arms: [[0, 1.9], [0, 1.9]] },
-  wink:      { eye: 'rect', wink: true, mouth: 'grin', blush: 0.4, led: 0xc8ff47, arms: [REST, [0, 1.3]] },
-  sleepy:    { eye: 'shut', mouth: 'flat', extra: 'zzz', col: '#8FB6FF', led: 0x3d5f9e, arms: [[0, 0.1], [0, 0.1]], nod: 0.2, sink: 0.05 },
-  dizzy:     { eye: 'spiral', mouth: 'wavy', led: 0xffb347, arms: [[0, 1.4], [0, 1.4]], wiggle: 0.35, wobble: 0.14 },
-  music:     { eye: 'shut', mouth: 'smile', blush: 0.4, extra: 'note', led: 0xc8ff47, arms: [[0, 0.85], [0, 0.85]], sway: 0.13 },
+  happy:     { eye: 'arc', mouth: 'grin', blush: 1, led: 0xc8ff47, wiggle: 0.18 },
+  excited:   { eye: 'star', mouth: 'grin', blush: 0.6, extra: 'sparkle', led: 0xfff27a, wiggle: 0.3, hop: 1 },
+  love:      { eye: 'heart', mouth: 'cat', blush: 1, col: '#FF6B9A', led: 0xff5c8a },
+  proud:     { eye: 'arc', mouth: 'cat', blush: 0.5, extra: 'sparkle', led: 0xc8ff47 },
+  curious:   { eye: 'rect', sl: 1.2, sr: 0.78, mouth: 'o', extra: 'q', led: 0x6ea8ff, lean: 0.22 },
+  thinking:  { eye: 'rect', open: 0.78, look: [0.75, -0.85], mouth: 'flat', extra: 'dots', led: 0xffb347, lean: -0.14 },
+  focused:   { eye: 'rect', open: 0.6, brow: 0.55, mouth: 'flat', led: 0xc8ff47 },
+  surprised: { eye: 'wide', mouth: 'o', extra: 'bang', led: 0xffffff },
+  wink:      { eye: 'rect', wink: true, mouth: 'grin', blush: 0.4, led: 0xc8ff47 },
+  sleepy:    { eye: 'shut', mouth: 'flat', extra: 'zzz', col: '#8FB6FF', led: 0x3d5f9e, nod: 0.2, sink: 0.05 },
+  dizzy:     { eye: 'spiral', mouth: 'wavy', led: 0xffb347, wiggle: 0.35, wobble: 0.14 },
+  music:     { eye: 'shut', mouth: 'smile', blush: 0.4, extra: 'note', led: 0xc8ff47, sway: 0.13 },
 };
 
 export function buildKuru(ctx, room) {
   const k = group(room, { name: 'kuru', p: [0.0, 1.3, 1.2] });
   const tilt = group(k);
-  const shell = new THREE.MeshPhysicalMaterial({ color: 0xc4bdab, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.25, envMapIntensity: 0.8 });   // a shade off white: pure white bleaches out beside the screens
+  const shell = new THREE.MeshPhysicalMaterial({ color: 0xe6dfcc, roughness: 0.38, clearcoat: 0.65, clearcoatRoughness: 0.22, envMapIntensity: 0.95 });   // his original warm white, a touch calmer so it holds up beside the screens
   const trim = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.45, metalness: 0.4 });
   const ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xc8ff47).multiplyScalar(1.3) });   // every accent light on him shares this
   const o = { cast: false };
@@ -35,6 +33,7 @@ export function buildKuru(ctx, room) {
   // ---- body: the shell, a dark visor, and the hardware that makes him read as a built thing ----
   add(tilt, rbox(0.172, 0.142, 0.132, 0.058, 8), shell, o);
   add(tilt, rbox(0.14, 0.092, 0.02, 0.034, 6), trim, { p: [0, 0.004, 0.06], ...o });                                             // visor
+  add(tilt, new THREE.ExtrudeGeometry(roundedRectShape(0.1542, 0.1142, 0.0487), { depth: 0.0013, bevelEnabled: false, curveSegments: 14 }), trim, { p: [0, -0.0455, 0], r: [-Math.PI / 2, 0, 0], ...o });   // the seam where the two halves of the shell meet
   add(tilt, merge([
     xf(new THREE.TorusGeometry(0.05, 0.008, 8, 36), { p: [0, -0.07, 0], r: [Math.PI / 2, 0, 0] }),                              // thruster ring
     lathe([[0.03, -0.06], [0.047, -0.066], [0.052, -0.073], [0.045, -0.08], [0.03, -0.082]], 32),                               // the skirt it sits on
@@ -67,17 +66,6 @@ export function buildKuru(ctx, room) {
     add(f, rbox(0.014, 0.05, 0.07, 0.007, 3), shell, { p: [sx * 0.012, 0, 0], ...o });
     add(f, rbox(0.004, 0.034, 0.05, 0.002, 1), ledMat, { p: [sx * 0.0205, 0, 0], ...o });
     fins.push(f);
-  }
-
-  // ---- arms: a shoulder ball, a short arm and a mitten. They hang by default and gesture with his mood ----
-  const arms = [];
-  for (const sx of [-1, 1]) {
-    const a = group(tilt, { p: [sx * 0.079, -0.041, 0.016] });
-    add(a, sphere(0.0105, 12, 10), trim, o);
-    add(a, new THREE.CapsuleGeometry(0.0078, 0.026, 4, 12), shell, { p: [0, -0.023, 0], ...o });
-    add(a, sphere(0.0128, 14, 10), trim, { p: [0, -0.047, 0], s: [1, 1.08, 0.9], ...o });
-    a.rotation.order = 'ZXY';
-    arms.push({ g: a, sx, x: REST[0], out: REST[1] });
   }
 
   // ---- the face: a rounded screen under a pane of glass ----
@@ -144,7 +132,7 @@ export function buildKuru(ctx, room) {
   const shadow = blobShadow(room, 0.34, 0.34, [0, 0, 0], 0.4);   // he casts no real shadow (he would smear it across the room), so a soft one follows him on the floor
 
   // ---- state ----
-  const S = { aw: 0, av: 0, pop: 0, pv: 0, wave: 0, led: new THREE.Color(0xc8ff47), mood: 'idle' };
+  const S = { aw: 0, av: 0, pop: 0, pv: 0, wave: 0, side: 0, led: new THREE.Color(0xc8ff47), mood: 'idle' };
   const _c = new THREE.Color();
   const K = { root: k, tilt, face: F, dy: 0 };
   K.mood = (name, secs = 1.5) => { if (!MOODS[name]) return; F.temp = name; F.until = ctx.state.t + secs; };   // a passing expression; he returns to his base mood after
@@ -163,21 +151,12 @@ export function buildKuru(ctx, room) {
     tilt.scale.set(1 - S.pop * 0.5, 1 + S.pop, 1 - S.pop * 0.5);
     // body language
     tilt.rotation.x = clamp(speed * 0.12, 0, 0.45) + Math.sin(t * 1.3) * 0.03 + (M.nod || 0) * (1 + 0.3 * Math.sin(t * 0.9));
-    tilt.rotation.z = Math.sin(t * 1.7) * 0.04 + (M.lean || 0) + (M.wobble ? Math.sin(t * 10) * M.wobble : 0) + (M.sway ? Math.sin(t * 2.6) * M.sway : 0);
-    K.dy = (M.hop ? Math.abs(Math.sin(t * 9)) * 0.028 : 0) - (M.sink || 0) + (M.sink ? Math.sin(t * 0.8) * 0.01 : 0);
-    const flap = 0.25 + Math.min(1, speed * 0.6) * 0.5 + (M.hop ? 0.3 : 0);
-    fins[0].rotation.z = 0.25 + Math.sin(t * (7 + speed * 5) * (F.want === 'sleepy' ? 0.3 : 1)) * flap; fins[1].rotation.z = -fins[0].rotation.z;
-    // arms
     const waving = t < S.wave;
-    arms.forEach((a, i) => {
-      let [x, out] = (M.arms || [REST, REST])[i];
-      if (side && (F.want === 'idle' || F.want === 'proud') && a.sx === side) { x = -1.25; out = 0.75; }      // presenting: the arm on that side lifts toward the piece
-      if (waving && i === 1) { x = -0.2; out = 2.45 + Math.sin(t * 13) * 0.42; }
-      if (M.wiggle) out += Math.sin(t * 11 + i * 2) * M.wiggle;
-      const e = 1 - Math.exp(-dt * 11);
-      a.x += (x - a.x) * e; a.out += (out - a.out) * e;
-      a.g.rotation.x = a.x; a.g.rotation.z = a.out * a.sx;
-    });
+    S.side += ((side || 0) - S.side) * (1 - Math.exp(-dt * 5));
+    tilt.rotation.z = Math.sin(t * 1.7) * 0.04 + (M.lean || 0) - S.side * 0.14 + (waving ? Math.sin(t * 12) * 0.16 : 0) + (M.wobble ? Math.sin(t * 10) * M.wobble : 0) + (M.sway ? Math.sin(t * 2.6) * M.sway : 0);
+    K.dy = (M.hop ? Math.abs(Math.sin(t * 9)) * 0.028 : 0) - (M.sink || 0) + (M.sink ? Math.sin(t * 0.8) * 0.01 : 0);
+    const flap = 0.25 + Math.min(1, speed * 0.6) * 0.5 + (M.hop ? 0.3 : 0) + (waving ? 0.45 : 0) + (M.wiggle || 0);
+    fins[0].rotation.z = 0.25 + Math.sin(t * (7 + speed * 5) * (F.want === 'sleepy' ? 0.3 : 1)) * flap; fins[1].rotation.z = -fins[0].rotation.z;
     // lights: thruster, falling rings, antenna tip, and every accent in the colour of his mood
     const party = ctx.state.party ? 1 : 0;
     S.led.lerp(_c.setHex(M.led || 0xc8ff47), 1 - Math.exp(-dt * 6));
