@@ -258,9 +258,19 @@ export function buildDesk(ctx) {
       add(f, rbox(rad * 2 + 0.014, rad * 2 + 0.014, 0.022, 0.006, 1), M.black, { p: [0, 0, -0.013] }).material = M.blackMatte;
       const rot = group(f);
       add(rot, cyl(0.016, 0.016, 0.016, 16), M.black, { r: [Math.PI / 2, 0, 0] });
-      const blades = [];
-      for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; blades.push(xf(rbox(rad * 0.8, 0.024, 0.002, 0.001, 1), { p: [Math.cos(a) * rad * 0.52, Math.sin(a) * rad * 0.52, 0], r: [0.5, 0, a] })); }
-      add(rot, merge(blades), new THREE.MeshStandardMaterial({ color: 0x9fb0c0, transparent: true, opacity: 0.35, roughness: 0.3, depthWrite: false }), { cast: false });
+      // nine swept blades: each a curved, pitched sheet that widens toward the rim
+      const bp = [], bi = [], NR = 8, NC = 4;
+      for (let i = 0; i < 9; i++) {
+        const a0 = (i / 9) * TAU, base = bp.length / 3;
+        for (let k = 0; k <= NR; k++) for (let c = 0; c <= NC; c++) {
+          const u = k / NR, v = c / NC * 2 - 1, r = rad * (0.3 + 0.62 * u);
+          const ang = a0 + u * 0.75 + v * (0.3 - 0.06 * u) * (0.55 + 0.45 * Math.sin(u * Math.PI * 0.9 + 0.3));
+          bp.push(Math.cos(ang) * r, Math.sin(ang) * r, v * 0.006 * (1 - 0.3 * u));
+        }
+        for (let k = 0; k < NR; k++) for (let c = 0; c < NC; c++) { const q = base + k * (NC + 1) + c; bi.push(q, q + NC + 1, q + 1, q + 1, q + NC + 1, q + NC + 2); }
+      }
+      const bladeG = new THREE.BufferGeometry(); bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bladeG.setIndex(bi); bladeG.computeVertexNormals();
+      add(rot, bladeG, new THREE.MeshStandardMaterial({ color: 0x9fb0c0, transparent: true, opacity: 0.42, roughness: 0.3, depthWrite: false, side: THREE.DoubleSide }), { cast: false });
       fans.push(rot);
     };
     for (let i = 0; i < 3; i++) fan([0, 0.165 + i * 0.125, d / 2 - 0.03], [0, 0, 0]);

@@ -121,9 +121,19 @@ export async function buildCozy(ctx) {
     add(bowl, merge(chips), M.paint(0xd9a441, 0.8));
     // game controller (generic)
     const gp = group(ct, { p: [0.12, 0.42, 0.34], r: [0, 0.6, 0] });
-    add(gp, loft([{ p: [-0.075, 0.012, 0.02], rx: 0.02, rz: 0.014 }, { p: [-0.05, 0.016, 0], rx: 0.03, rz: 0.017 }, { p: [0, 0.016, -0.008], rx: 0.032, rz: 0.015 }, { p: [0.05, 0.016, 0], rx: 0.03, rz: 0.017 }, { p: [0.075, 0.012, 0.02], rx: 0.02, rz: 0.014 }], { radial: 16, sub: 6, side: [0, 0, 1] }), M.paint(0xe9e6df, 0.55));
-    for (const sx of [-1, 1]) { add(gp, cyl(0.011, 0.012, 0.01, 14), M.black, { p: [sx * 0.03, 0.034, 0.012] }); }
-    [[0.058, -0.004, 0xff3b4e], [0.07, 0.006, 0xc8ff47], [0.046, 0.006, 0x6ea8ff], [0.058, 0.016, 0xf0ede6]].forEach(([bx, bz, c]) => add(gp, cyl(0.005, 0.005, 0.004, 10), M.paint(c, 0.4), { p: [bx, 0.033, bz], cast: false }));
+    { // a gamepad: a body with two grips that curve back toward the player, sticks, a d-pad, four buttons, shoulder keys
+      const shell = [loft([{ p: [-0.072, 0.017, 0.004], rx: 0.016, rz: 0.012 }, { p: [-0.05, 0.019, -0.004], rx: 0.03, rz: 0.016, e: 2.6 }, { p: [0, 0.019, -0.009], rx: 0.027, rz: 0.0145, e: 2.6 }, { p: [0.05, 0.019, -0.004], rx: 0.03, rz: 0.016, e: 2.6 }, { p: [0.072, 0.017, 0.004], rx: 0.016, rz: 0.012 }], { radial: 22, sub: 7, side: [0, 0, 1] })];
+      for (const sx of [-1, 1]) shell.push(loft([{ p: [sx * 0.05, 0.019, -0.004], rx: 0.024, rz: 0.015 }, { p: [sx * 0.058, 0.017, 0.024], rx: 0.02, rz: 0.015 }, { p: [sx * 0.066, 0.013, 0.05], rx: 0.016, rz: 0.013 }, { p: [sx * 0.07, 0.011, 0.066], rx: 0.009, rz: 0.008 }], { radial: 18, sub: 6, side: [1, 0, 0] }));
+      add(gp, merge(shell), M.paint(0x343840, 0.48));   // slate, so the candle beside it does not bleach it
+      const dark = [];
+      for (const [sx, sz] of [[-0.046, -0.006], [0.022, 0.012]]) dark.push(xf(cyl(0.0095, 0.0105, 0.004, 20), { p: [sx, 0.0355, sz] }), xf(cyl(0.0048, 0.0058, 0.008, 12), { p: [sx, 0.0405, sz] }), xf(sphere(0.0098, 18, 10), { p: [sx, 0.0462, sz], s: [1, 0.36, 1] }));      // two sticks
+      dark.push(xf(rbox(0.026, 0.004, 0.0085, 0.0015, 1), { p: [-0.022, 0.0355, 0.012] }), xf(rbox(0.0085, 0.004, 0.026, 0.0015, 1), { p: [-0.022, 0.0355, 0.012] }));                                                                                                    // d-pad
+      for (const sx of [-1, 1]) dark.push(xf(rbox(0.032, 0.008, 0.012, 0.004, 2), { p: [sx * 0.05, 0.026, -0.027], r: [0.5, 0, 0] }));                                                                                                                                  // shoulder keys
+      dark.push(xf(rbox(0.006, 0.002, 0.0035, 0.001, 1), { p: [-0.008, 0.0348, -0.008] }), xf(rbox(0.006, 0.002, 0.0035, 0.001, 1), { p: [0.008, 0.0348, -0.008] }));                                                                                                    // menu keys
+      add(gp, merge(dark), M.paint(0x0e0f12, 0.4), { cast: false });
+      [[0.048, -0.016, 0xff3b4e], [0.059, -0.006, 0xc8ff47], [0.037, -0.006, 0x6ea8ff], [0.048, 0.004, 0xf2c94c]].forEach(([bx, bz, c]) => add(gp, xf(sphere(0.0052, 14, 8), { s: [1, 0.5, 1] }), M.paint(c, 0.35), { p: [bx, 0.0355, bz], cast: false }));
+      add(gp, sphere(0.0022, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xc8ff47).multiplyScalar(1.6) }), { p: [0, 0.0348, 0.002], cast: false });                                                                                                      // the little light that says it is on
+    }
     // lower shelf: board game boxes + a basket
     [[0x25364a, 'TINY PLANET'], [0x7a2b22, 'MERGE CONFLICT'], [0xc9a23b, 'YAK SHAVERS']].forEach(([c, name], i) => {
       const bx = add(ct, rbox(0.26, 0.045, 0.26, 0.004, 1), M.paint(c, 0.75), { p: [0.02, 0.185 + i * 0.047, -0.26 + i * 0.01], r: [0, 0.1 - i * 0.12, 0] });
@@ -455,16 +465,36 @@ export async function buildCozy(ctx) {
     const topY = 0.87;
     add(fg, rbox(0.46, 0.012, 0.42, 0.006, 2), M.oak, { p: [0, topY + 0.006, -0.03] });
     const em = group(fg, { p: [-0.07, topY + 0.012, -0.08], name: 'espresso' });
-    add(em, rbox(0.2, 0.28, 0.24, 0.016, 3), M.paint(0xcfcac0, 0.35, 0.2), { p: [0, 0.14, 0] });
-    add(em, rbox(0.2, 0.02, 0.14, 0.006, 2), M.alu, { p: [0, 0.03, 0.15] });
-    add(em, rbox(0.2, 0.06, 0.1, 0.01, 2), M.paint(0xcfcac0, 0.35, 0.2), { p: [0, 0.25, 0.14] });
-    add(em, cyl(0.03, 0.026, 0.03, 18), M.alu, { p: [0, 0.2, 0.15] });
-    add(em, cyl(0.012, 0.012, 0.12, 10), M.black, { p: [0.05, 0.19, 0.2], r: [Math.PI / 2 - 0.3, 0, -0.5] });
-    add(em, cyl(0.018, 0.018, 0.014, 16), M.black, { p: [-0.06, 0.2, 0.125], r: [Math.PI / 2, 0, 0] });
-    glow(em, 0xffa23e, 0.03, [0.07, 0.2, 0.125], 0.9);
-    const cup = lathe([[0.0001, 0.003], [0.02, 0.003], [0.03, 0.05], [0.031, 0.055], [0.028, 0.055], [0.019, 0.008], [0.0001, 0.008]], 20);
-    add(em, cup, M.ceramic, { p: [0, 0.04, 0.15] });
-    add(fg, cup, M.ceramic, { p: [0.15, topY + 0.012, 0.08] }); add(fg, cup, M.paint(0xff3b4e, 0.3), { p: [0.17, topY + 0.012, -0.02], r: [0, 1, 0] });
+    { // a small lever-less espresso machine: steel box, black fascia with a gauge, group head, portafilter, steam wand, drip tray
+      const steelM = M.alu, darkM = M.blackMatte;
+      add(em, merge([xf(rbox(0.21, 0.3, 0.17, 0.014, 3), { p: [0, 0.165, -0.035] }), xf(rbox(0.21, 0.085, 0.13, 0.014, 3), { p: [0, 0.2725, 0.1] })]), steelM);   // column + the head that overhangs the cup
+      add(em, rbox(0.214, 0.03, 0.3, 0.008, 2), darkM, { p: [0, 0.015, 0.035] });                                                 // base
+      const grate = [xf(rbox(0.19, 0.004, 0.13, 0.002, 1), { p: [0, 0.032, 0.105] })];
+      for (let k = 0; k < 11; k++) grate.push(xf(rbox(0.184, 0.003, 0.0045, 0.001, 1), { p: [0, 0.0355, 0.05 + k * 0.011] }));
+      add(em, merge(grate), M.chrome, { cast: false });                                                                           // drip tray grate
+      add(em, rbox(0.196, 0.062, 0.004, 0.002, 1), M.blackGloss, { p: [0, 0.273, 0.166], cast: false });                          // fascia
+      // gauge: white dial, ticks and a needle, behind a chrome bezel
+      const dial = label(128, 128, (x) => { x.fillStyle = '#f2efe8'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill(); x.strokeStyle = '#1a1a1a'; x.lineWidth = 3; for (let k = 0; k <= 10; k++) { const a = Math.PI * 0.75 + (k / 10) * Math.PI * 1.5; x.beginPath(); x.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); x.lineTo(64 + Math.cos(a) * (k % 5 ? 53 : 57), 64 + Math.sin(a) * (k % 5 ? 53 : 57)); x.stroke(); } x.strokeStyle = '#3f8f4a'; x.lineWidth = 6; x.beginPath(); x.arc(64, 64, 38, Math.PI * 1.35, Math.PI * 1.75); x.stroke(); x.strokeStyle = '#c0392b'; x.lineWidth = 4; x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(Math.PI * 1.52) * 44, 64 + Math.sin(Math.PI * 1.52) * 44); x.stroke(); x.fillStyle = '#1a1a1a'; x.beginPath(); x.arc(64, 64, 6, 0, 7); x.fill(); x.font = `11px ${FONT.mono}`; x.textAlign = 'center'; x.fillText('BAR', 64, 96); });
+      add(em, new THREE.CircleGeometry(0.02, 28), new THREE.MeshStandardMaterial({ map: dial, roughness: 0.4 }), { p: [-0.055, 0.273, 0.1685], cast: false });
+      add(em, new THREE.TorusGeometry(0.021, 0.0028, 8, 30), M.chrome, { p: [-0.055, 0.273, 0.1688], cast: false });
+      const btn = []; for (let k = 0; k < 3; k++) btn.push(xf(cyl(0.0085, 0.0085, 0.006, 18), { p: [0.012 + k * 0.03, 0.273, 0.169], r: [Math.PI / 2, 0, 0] }));
+      add(em, merge(btn), M.chrome, { cast: false });
+      glow(em, 0xffa23e, 0.022, [0.072, 0.293, 0.171], 0.9);
+      // group head + portafilter with two spouts and a handle that sticks out toward you
+      add(em, merge([xf(cyl(0.034, 0.034, 0.022, 28), { p: [0, 0.219, 0.105] }), xf(cyl(0.031, 0.027, 0.028, 28), { p: [0, 0.196, 0.105] }), xf(cyl(0.006, 0.004, 0.02, 10), { p: [-0.011, 0.174, 0.105] }), xf(cyl(0.006, 0.004, 0.02, 10), { p: [0.011, 0.174, 0.105] })]), M.chrome);
+      add(em, tube([[0.02, 0.196, 0.125], [0.05, 0.193, 0.175], [0.075, 0.186, 0.225]], 0.011, 12, 14), M.black);
+      // steam wand: down the side, a ball joint, and a tip
+      add(em, merge([tube([[0.092, 0.262, 0.11], [0.112, 0.25, 0.125], [0.118, 0.17, 0.13], [0.112, 0.1, 0.14]], 0.0042, 8, 18), xf(sphere(0.009, 12, 10), { p: [0.092, 0.262, 0.11] }), xf(cyl(0.0058, 0.0042, 0.016, 10), { p: [0.1115, 0.094, 0.141], r: [0.1, 0, 0.08] })]), M.chrome);
+      // cup rail on top, where the cups keep warm
+      add(em, merge([tube([[-0.092, 0.336, -0.105], [-0.092, 0.336, 0.15], [0.092, 0.336, 0.15], [0.092, 0.336, -0.105], [-0.092, 0.336, -0.105]], 0.0032, 6, 40, false, 0.02), ...[[-0.092, -0.105], [-0.092, 0.15], [0.092, 0.15], [0.092, -0.105]].map(([px, pz]) => xf(cyl(0.0028, 0.0028, 0.022, 6), { p: [px, 0.326, pz] }))]), M.chrome, { cast: false });
+    }
+    // espresso cups: thin lip, a handle, a saucer
+    const cupG = merge([lathe([[0.0001, 0.004], [0.017, 0.004], [0.02, 0.008], [0.026, 0.03], [0.0295, 0.05], [0.03, 0.0535], [0.0278, 0.053], [0.024, 0.03], [0.018, 0.011], [0.0001, 0.011]], 36, true, 5), xf(new THREE.TorusGeometry(0.012, 0.0032, 8, 18, Math.PI * 1.15), { p: [0.03, 0.03, 0], r: [0, 0, -Math.PI * 0.575] })]);
+    const saucerG = lathe([[0.0001, 0.0015], [0.02, 0.0015], [0.034, 0.004], [0.046, 0.0085], [0.0465, 0.0105], [0.034, 0.0065], [0.02, 0.0045], [0.0001, 0.0045]], 36, true, 5);
+    const cup = (to, p, ry, mat, saucer) => { const g = group(to, { p, r: [0, ry, 0] }); add(g, cupG, mat, { p: [0, saucer ? 0.003 : 0, 0] }); if (saucer) add(g, saucerG, mat); return g; };
+    { const c = cup(em, [0, 0.0375, 0.105], -0.7, M.ceramic, false); add(c, new THREE.CircleGeometry(0.0262, 24), new THREE.MeshStandardMaterial({ color: 0x24140b, roughness: 0.22 }), { p: [0, 0.044, 0], r: [-Math.PI / 2, 0, 0], cast: false }); }   // one being pulled: crema-dark
+    cup(em, [-0.045, 0.3285, 0.02], 0.4, M.ceramic, false); cup(em, [0.035, 0.3285, -0.03], 2.4, M.ceramic, false);                                                                                                                                      // two warming on top
+    cup(fg, [0.15, topY + 0.012, 0.08], 0.5, M.ceramic, true); cup(fg, [0.17, topY + 0.012, -0.02], 1, M.paint(0xff3b4e, 0.3), true);
     const jar = group(fg, { p: [0.14, topY + 0.012, -0.15] });
     add(jar, lathe([[0.0001, 0], [0.045, 0], [0.048, 0.01], [0.048, 0.12], [0.036, 0.135], [0.036, 0.145]], 20), M.glass, { cast: false, order: 6 });
     add(jar, cyl(0.04, 0.04, 0.012, 18), M.cork, { p: [0, 0.15, 0] });
@@ -615,11 +645,11 @@ export async function buildCozy(ctx) {
   // WALL ART + CLOCK + CALENDAR
   // =====================================================================================
   {
-    const frame = (parent, w, h, map, p, r, { mat = M.black, glassy = true, mount = 0.02 } = {}) => {
+    const frame = (parent, w, h, map, p, r, { mat = M.black, glassy = true, mount = 0.02, dim = 1 } = {}) => {
       const g = group(parent, { p, r });
       const fw = 0.022;
       add(g, merge([xf(rbox(w + fw * 2, fw, 0.03, 0.004, 1), { p: [0, h / 2 + fw / 2, 0.015] }), xf(rbox(w + fw * 2, fw, 0.03, 0.004, 1), { p: [0, -h / 2 - fw / 2, 0.015] }), xf(rbox(fw, h, 0.03, 0.004, 1), { p: [-w / 2 - fw / 2, 0, 0.015] }), xf(rbox(fw, h, 0.03, 0.004, 1), { p: [w / 2 + fw / 2, 0, 0.015] })]), mat);
-      add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.85 }), { p: [0, 0, 0.012], cast: false });
+      add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.85, color: new THREE.Color(dim, dim, dim) }), { p: [0, 0, 0.012], cast: false });
       if (glassy) { const gm = M.glass.clone(); gm.opacity = 0.07; add(g, new THREE.PlaneGeometry(w, h), gm, { p: [0, 0, 0.02], cast: false, order: 6 }); }
       return g;
     };
@@ -644,7 +674,7 @@ export async function buildCozy(ctx) {
     frame(room, 0.42, 0.59, type, [-3.599, 2.2, -2.42], [0, Math.PI / 2, 0.0], { mat: M.oak });
     // the wall behind you when you walk in: a salon hang of the work itself
     const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'db-p2-01-cp-and-yamuna'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'db-p2-04-india-gate']];
-    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false }));
+    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
     // a slim console under it, with a lamp-lit plant and a stack of books
     const cs = group(room, { p: [0.3, 0, 2.84], name: 'hallConsole' });
     add(cs, boxUV(xf(rbox(1.5, 0.03, 0.26, 0.008, 2), { p: [0, 0.78, 0] }), 0.9), M.walnut);
