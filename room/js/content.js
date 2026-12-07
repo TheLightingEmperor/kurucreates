@@ -102,7 +102,7 @@ export const ITEMS = {
 
 export const CONTACT = {
   email: 'hmu@karankothari.com',
-  links: [['hmu@karankothari.com', 'Email', 'mailto:hmu@karankothari.com'], ['Book a call', 'Calendly', 'https://calendly.com/karan-kathori'], ['Karan Kothari', 'LinkedIn', 'https://www.linkedin.com/in/karan-kothari-06423a183/'], ['@kuru_creates', 'Instagram', 'https://www.instagram.com/kuru_creates/'], ['@KaranKo66645113', 'X', 'https://x.com/KaranKo66645113']],
+  links: [['hmu@karankothari.com', 'Email', 'mailto:hmu@karankothari.com'], ['Book a call', 'Calendly', 'https://calendly.com/karan-kathori'], ['Karan Kothari', 'LinkedIn', 'https://www.linkedin.com/in/karan-kothari-06423a183/'], ['@sorosoro_sunflower', 'Instagram', 'https://www.instagram.com/sorosoro_sunflower/'], ['@KaranKo66645113', 'X', 'https://x.com/KaranKo66645113']],
 };
 
 export const byZone = (z) => Object.entries(ITEMS).filter(([, v]) => v.zone === z).map(([id, v]) => ({ id, ...v }));
