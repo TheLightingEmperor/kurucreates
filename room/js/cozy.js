@@ -415,7 +415,7 @@ export async function buildCozy(ctx) {
     add(rk, lathe([[0.0001, 0.21], [0.012, 0.18], [0.0185, 0.145]], 20, true, 3), M.paint(0xff3b4e, 0.35), { s: [1.02, 1.001, 1.02], cast: false });
     for (let i = 0; i < 3; i++) add(rk, extrude([[0, 0], [0.03, -0.03], [0.03, 0.0], [0, 0.05]], 0.003, 0.001), M.paint(0xff3b4e, 0.35), { p: [Math.cos(i * TAU / 3) * 0.02, 0.03, Math.sin(i * TAU / 3) * 0.02], r: [0, -i * TAU / 3, 0] });
     // polaroids on a string below the shelf — stills from the real projects
-    const pics = ['sc-hero', 'vr-face', 'db-01-connaught-place', 'ws-01_hero', 'fl-hero', 'vr-dawn', 'sc-gauges'];
+    const pics = ['sc-hero', 'vr-face', 'dk-bazaar', 'ws-01_hero', 'fl-hero', 'vr-dawn', 'sc-gauges'];
     const y0 = -0.085, xa = A.x0 + 0.06, xb = A.x0 + 0.06 + 1.05;
     const strPts = []; for (let i = 0; i <= 14; i++) { const u = i / 14; strPts.push([lerp(xa, xb, u), y0 - Math.sin(Math.PI * u) * 0.05, 0.1]); }
     add(sg, tube(strPts, 0.0012, 4, 28), M.paint(0xcbbf9f, 1), { cast: false });
@@ -680,7 +680,7 @@ export async function buildCozy(ctx) {
     const type = label(512, 720, (x, w, h) => { x.fillStyle = '#e9e2d0'; x.fillRect(0, 0, w, h); x.fillStyle = '#16171a'; x.font = `150px ${FONT.disp}`; x.textAlign = 'left'; ['STORY', 'FIRST.'].forEach((l, i) => x.fillText(l, 40, 190 + i * 132)); x.fillStyle = '#b3352f'; x.fillRect(40, 350, 120, 10); x.fillStyle = '#16171a'; x.font = `17px ${FONT.mono}`; ['built to stop the scroll.', '', 'films, forms & agents', 'est. somewhere around', '3 a.m.'].forEach((l, i) => x.fillText(l, 40, 420 + i * 28)); x.font = `13px ${FONT.mono}`; x.fillText('N° 042 / 100', 40, 680); });
     frame(room, 0.42, 0.59, type, [-3.599, 2.12, -2.44], [0, Math.PI / 2, 0.0], { mat: M.oak });   // hung clear above the Scrambler one-sheet (they used to overlap)
     // the wall behind you when you walk in: a salon hang of the work itself
-    const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'db-p2-01-cp-and-yamuna'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'db-p2-04-india-gate']];
+    const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'dk-planet'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'dk-shiva']];
     hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
     // a slim console under it, with a lamp-lit plant and a stack of books
     const cs = group(room, { p: [0.3, 0, 2.84], name: 'hallConsole' });

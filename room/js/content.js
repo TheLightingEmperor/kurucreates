@@ -89,11 +89,11 @@ export const ITEMS = {
     media: ['vr-face', 'vr-dawn', 'vr-diyas', 'vr-climb', 'vr-court', 'vr-shake', 'vr-pavilion', 'vr-wide'].map((m) => `/design/media/${m}.jpg`),
     links: [{ label: 'Watch the film', href: '/design/play/vanraj/', mode: 'frame' }, { label: 'Source', href: 'https://github.com/TheLightingEmperor/Vanraj', mode: 'new' }],
   },
-  'd-dilli': {
-    zone: 'design', n: 'N° 05', kind: 'Game', status: 'Playable · v14', title: 'Dilli Billi Bum Bum', kicker: 'दिल्ली बिल्ली बम बम', tagline: 'Five lost kittens. One very busy little Delhi.',
-    specs: [['V1', 'Tiny-planet engine, kitten courier, galis and rooftops'], ['V2', '16 districts, each built around a landmark, plus the Yamuna and its bridges'], ['V10', 'People and vehicles modelled by code in Blender'], ['V11', 'Real geography and a Yellow Line metro you can ride'], ['V13', 'Soundscapes, postcard photo mode, phone controls'], ['V14', 'Monsoon showers, Akshardham, windows that glow at dusk']],
-    media: ['db-p2-01-cp-and-yamuna', 'db-v9-02-rajiv-chowk-platform', 'db-p2-05-jama-masjid-red-fort', 'db-01-connaught-place', 'db-p3-03-messenger-style-cp', 'db-p2-04-india-gate'].map((m) => `/design/media/${m}.jpg`),
-    links: [{ label: 'Play in browser', href: '/design/play/dilli-billi/', mode: 'frame' }], note: 'W A S D move · E pick up · C tiptoe · touch controls on phones',
+  'd-dakiya': {
+    zone: 'design', n: 'N° 05', kind: 'Game', status: 'Playable', title: 'Dakiya', kicker: 'डाकिया · THE POSTMAN', tagline: 'A very small round town. Five letters to deliver.',
+    specs: [['WORLD', 'One small round town you can walk all the way around: bazaar, station, fishing village, hilltop temple'], ['STORY', 'Five tales of three deliveries each, one last letter, and tea under the banyan at dusk'], ['PEOPLE', '36 townsfolk with their own errands and small talk, plus eight kittens to find'], ['LOOK', 'Ink lines, flat colour and painted clouds, from a renderer written for the game'], ['RIDES', 'A train that circles the town, outfits, gestures and temple bells'], ['STACK', 'three.js. The town, the people and the sound are generated as the page loads; the Shiva statue and the leaning temple are AI-made models']],
+    media: ['planet', 'bazaar', 'post-office', 'shiva', 'chai', 'jetty', 'dusk'].map((m) => `/design/media/dk-${m}.jpg`),
+    links: [{ label: 'Play in browser', href: 'https://dakiya-game.netlify.app/', mode: 'frame' }], note: 'W A S D walk · drag to look · Shift run · Space jump · E talk and deliver · touch controls on phones',
   },
   'd-mjc': { zone: 'design', n: 'N° 06', kind: 'UI · Marketplace', status: 'Live', title: 'MidjourneyCodes', body: 'A subscription platform for curated Midjourney style-reference codes. It gives creators a consistent visual language, fast.', links: [{ label: 'Launch', href: 'https://midjourneycodes.com/', mode: 'new' }] },
   'd-star': { zone: 'design', n: 'N° 07', kind: 'UI · Front end', status: 'Live', title: 'Star Sight', body: 'The front end of a demo platform built around meaningful content: a first look at surfacing signal over noise.', links: [{ label: 'Launch', href: 'https://star-sight.netlify.app/', mode: 'new' }] },

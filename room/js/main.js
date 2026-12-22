@@ -367,6 +367,7 @@ function frame(now) {
     h.front.visible = p.z < ROOM.z1 - 0.02;
     h.ceil.visible = inside;
   }
+  if (ctx.ready && ctx.ui?.frameOpen) return; // a game or video covers the room: leave the GPU to it
   finalPass.uniforms.t.value = t;
   composer.render(dt);
   if (ctx.ready && !Q.has('shot') && !Q.has('q') && dt > 0 && dt < 0.25) {

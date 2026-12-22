@@ -37,7 +37,7 @@ export function initUI(ctx) {
       list = `<li class="sep">Fresh off the bench</li>${items.filter((i) => i.n !== 'Shelf').map(row).join('')}<li class="sep">The shelf · earlier builds</li>${items.filter((i) => i.n === 'Shelf').map(row).join('')}`;
     } else if (z === 'design') {
       const grp = (label, ids) => `<li class="sep">${label}</li>${items.filter((i) => ids.includes(i.id)).map(row).join('')}`;
-      list = grp('Machines & objects · 3D', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Worlds · Games', ['d-dilli']) + grp('Screens · Interfaces', ['d-mjc', 'd-star', 'd-clone']);
+      list = grp('Machines & objects · 3D', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Worlds · Games', ['d-dakiya']) + grp('Screens · Interfaces', ['d-mjc', 'd-star', 'd-clone']);
     } else list = items.map(row).join('');
     show(`<div class="kick">${esc(Z.kicker)}</div><h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>${statsHTML(Z.stats)}
       <ul class="idx">${list}</ul>

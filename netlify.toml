@@ -1,6 +1,17 @@
 [build]
   publish = "."
 
+# Dilli Billi was replaced by Dakiya (its own site) on 2026-12-22
+[[redirects]]
+  from = "/design/play/dilli-billi/*"
+  to = "https://dakiya-game.netlify.app/"
+  status = 301
+
+[[redirects]]
+  from = "/ai/play/dilli-billi/*"
+  to = "https://dakiya-game.netlify.app/"
+  status = 301
+
 # games, 3D viewers and their media moved from /ai/ to /design/ on 2026-10-29
 [[redirects]]
   from = "/ai/play/*"

@@ -1209,7 +1209,7 @@
     });
   });
 
-  /* ── Dilli Billi reel ───────────────────────── */
+  /* ── screenshot reels ───────────────────────── */
   $$('[data-reel]').forEach(reel => {
     const imgs = $$('img', reel), cap = $('.reel-cap', reel), dots = $('.reel-dots', reel); let i = 0, timer;
     imgs.forEach((_, k) => { const b = h('button'); b.setAttribute('aria-label', `Show screenshot ${k + 1}`); b.addEventListener('click', () => show(k)); dots.appendChild(b); });
