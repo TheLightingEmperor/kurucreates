@@ -423,7 +423,7 @@ export async function buildCozy(ctx) {
       const u = (i + 0.5) / pics.length, x = lerp(xa, xb, u), y = y0 - Math.sin(Math.PI * u) * 0.05;
       const pg = group(sg, { p: [x, y, 0.101], r: [0.05, 0, (R() - 0.5) * 0.16] });
       add(pg, rbox(0.088, 0.106, 0.0012, 0.0005, 1), M.paper, { p: [0, -0.055, 0] });
-      const t = ctx.loadTex(`./design/media/${nm}.jpg`);
+      const t = ctx.loadTex(`/design/media/${nm}.jpg`);
       add(pg, new THREE.PlaneGeometry(0.076, 0.076), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }), { p: [0, -0.046, 0.0009], cast: false });
       add(pg, rbox(0.008, 0.022, 0.006, 0.002, 1), M.oak, { p: [0, -0.004, 0.001] });
     });
@@ -675,13 +675,13 @@ export async function buildCozy(ctx) {
       }; im.src = img;
       return t;
     };
-    frame(room, 0.5, 0.7, poster('VANRAJ', 'KING OF THE FOREST', './design/media/vr-wide.jpg', BRAND.film), [3.599, 1.72, -2.35], [0, -Math.PI / 2, 0]);
-    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', './design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.4, -2.44], [0, Math.PI / 2, 0]);
+    frame(room, 0.5, 0.7, poster('VANRAJ', 'KING OF THE FOREST', '/design/media/vr-wide.jpg', BRAND.film), [3.599, 1.72, -2.35], [0, -Math.PI / 2, 0]);
+    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', '/design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.4, -2.44], [0, Math.PI / 2, 0]);
     const type = label(512, 720, (x, w, h) => { x.fillStyle = '#e9e2d0'; x.fillRect(0, 0, w, h); x.fillStyle = '#16171a'; x.font = `150px ${FONT.disp}`; x.textAlign = 'left'; ['STORY', 'FIRST.'].forEach((l, i) => x.fillText(l, 40, 190 + i * 132)); x.fillStyle = '#b3352f'; x.fillRect(40, 350, 120, 10); x.fillStyle = '#16171a'; x.font = `17px ${FONT.mono}`; ['built to stop the scroll.', '', 'films, forms & agents', 'est. somewhere around', '3 a.m.'].forEach((l, i) => x.fillText(l, 40, 420 + i * 28)); x.font = `13px ${FONT.mono}`; x.fillText('N° 042 / 100', 40, 680); });
     frame(room, 0.42, 0.59, type, [-3.599, 2.12, -2.44], [0, Math.PI / 2, 0.0], { mat: M.oak });   // hung clear above the Scrambler one-sheet (they used to overlap)
     // the wall behind you when you walk in: a salon hang of the work itself
     const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'dk-planet'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'dk-shiva']];
-    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
+    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`/design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
     // a slim console under it, with a lamp-lit plant and a stack of books
     const cs = group(room, { p: [0.3, 0, 2.84], name: 'hallConsole' });
     add(cs, boxUV(xf(rbox(1.5, 0.03, 0.26, 0.008, 2), { p: [0, 0.78, 0] }), 0.9), M.walnut);

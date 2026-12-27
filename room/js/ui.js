@@ -37,7 +37,7 @@ export function initUI(ctx) {
       list = `<li class="sep">Fresh off the bench</li>${items.filter((i) => i.n !== 'Shelf').map(row).join('')}<li class="sep">The shelf · earlier builds</li>${items.filter((i) => i.n === 'Shelf').map(row).join('')}`;
     } else if (z === 'design') {
       const grp = (label, ids) => `<li class="sep">${label}</li>${items.filter((i) => ids.includes(i.id)).map(row).join('')}`;
-      list = grp('Machines & objects · 3D', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Worlds · Games', ['d-dakiya']) + grp('Screens · Interfaces', ['d-mjc', 'd-star', 'd-clone']);
+      list = grp('Just arrived', ['d-virat', 'd-karasu', 'd-minna', 'd-kabe']) + grp('Machines & objects · 3D', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Worlds · Games', ['d-dakiya']) + grp('Screens · Interfaces', ['d-island', 'd-mjc', 'd-star', 'd-clone']);
     } else list = items.map(row).join('');
     show(`<div class="kick">${esc(Z.kicker)}</div><h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>${statsHTML(Z.stats)}
       <ul class="idx">${list}</ul>
@@ -88,8 +88,8 @@ export function initUI(ctx) {
       <p>That's me at the desk. The screen on the left is the edit, the middle one is Blender, the right one is a wall of agents doing the boring parts. Poke around: most things in this room do something.</p>
       <ul class="idx">
         <li><button data-go="videos" style="--c:var(--film)"><span class="n">01</span><span class="t">Videos</span><span class="s">100+ projects</span></button></li>
-        <li><button data-go="design" style="--c:var(--design)"><span class="n">02</span><span class="t">Design &amp; 3D</span><span class="s">8 pieces</span></button></li>
-        <li><button data-go="ai" style="--c:var(--lime)"><span class="n">03</span><span class="t">AI Agents</span><span class="s">14 builds</span></button></li>
+        <li><button data-go="design" style="--c:var(--design)"><span class="n">02</span><span class="t">Design &amp; 3D</span><span class="s">13 pieces</span></button></li>
+        <li><button data-go="ai" style="--c:var(--lime)"><span class="n">03</span><span class="t">AI Agents</span><span class="s">15 builds</span></button></li>
       </ul>
       <div class="quote"><p>“${esc(q[0])}”</p><cite>${esc(q[1])} · ${esc(q[2])}</cite></div>
       <div class="btns"><button class="btn primary" data-go="contact" style="--c:var(--lime)">Say hello</button><button class="btn" data-act="wave">Say hi 👋</button></div>`, Z.color);

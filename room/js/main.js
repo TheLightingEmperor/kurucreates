@@ -39,11 +39,11 @@ const ctx = window.__room = {
 ctx.scene.add(ctx.room);
 ctx.screens = new Screens(ctx);
 ctx.tick((t) => ctx.screens.update(t));
-const draco = new DRACOLoader().setDecoderPath('./room/vendor/three/addons/libs/draco/gltf/');
+const draco = new DRACOLoader().setDecoderPath('/room/vendor/three/addons/libs/draco/gltf/');
 const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
 ctx.loadGLB = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
 // the avatar is the one model the room waits for: its download and decode start now and run beside everything else
-ctx.preload = { avatar: Q.has('only') && !Q.get('only').includes('man') ? null : ctx.loadGLB('./room/models/karan-avatar.glb').catch((e) => e) };
+ctx.preload = { avatar: Q.has('only') && !Q.get('only').includes('man') ? null : ctx.loadGLB('/room/models/karan-avatar.glb').catch((e) => e) };
 // the other models are extras: they wait until the room is open so they never compete with it for bandwidth
 const opened = new Promise((r) => window.addEventListener('room-ready', r, { once: true }));
 ctx.lateGLB = (url, delay = 300) => opened.then(() => new Promise((r) => setTimeout(r, delay))).then(() => ctx.loadGLB(url));

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KarasuCam</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  html,body{margin:0;height:100%;background:#000;color:#e8e8ee;overflow:hidden}
+  #out{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  #ui{position:fixed;top:14px;left:14px;width:250px;background:rgba(12,12,16,.88);border:1px solid rgba(255,255,255,.12);
+    border-radius:14px;padding:12px;font-size:12px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(8px)}
+  #ui.hidden{display:none}
+  h1{margin:0;font-size:14px;letter-spacing:.04em}
+  #status{display:flex;align-items:center;gap:8px;color:#b9b9c6}
+  .dot{width:9px;height:9px;border-radius:50%;background:#666}
+  .dot.ok{background:#7cf0b4}.dot.gone{background:#a98bff}.dot.warn{background:#ffb86b}
+  button{background:#22222a;color:#eee;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px;font-size:12px;cursor:pointer}
+  button:hover{background:#2d2d37}
+  button.primary{background:#2a1e3a;border-color:#7c5cc4}
+  .row{display:flex;gap:6px}.row>*{flex:1}
+  label{display:flex;flex-direction:column;gap:3px;color:#9d9daa}
+  input[type=range]{width:100%}
+  #meter{height:4px;background:#222;border-radius:2px;overflow:hidden}
+  #meter i{display:block;height:100%;width:0;background:#7c5cc4}
+  .hint{color:#80808e;line-height:1.45}
+  kbd{background:#2a2a33;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<div id="ui">
+  <h1>KARASU CAM</h1>
+  <div id="status"><span class="dot" id="dot"></span><span id="st">starting camera…</span></div>
+  <button id="cap">1 · Capture empty room</button>
+  <button id="tg" class="primary">2 · Vanish / return</button>
+  <div class="row"><button id="mic">Snap mic: off</button><button id="fgt">Forget room</button></div>
+  <div id="meter"><i id="lvl"></i></div>
+  <label>Snap sensitivity <input id="sens" type="range" min="1" max="10" step="0.5"></label>
+  <label>Crows <input id="crows" type="range" min="50" max="700" step="10"></label>
+  <label>Speed <input id="dur" type="range" min="800" max="4000" step="100"></label>
+  <label>Cut-out strictness <input id="thr" type="range" min="15" max="90" step="1"></label>
+  <div class="hint">Keys: <kbd>Space</kbd> vanish/return · <kbd>R</kbd> capture room · <kbd>H</kbd> hide panel.<br>
+  Use in Zoom/Meet/Teams: OBS → Window Capture this page → Start Virtual Camera.</div>
+</div>
+
+<script src="../extension/art.js"></script>
+<script src="../extension/karasu.js"></script>
+<script src="../extension/snap.js"></script>
+<script>
+(() => {
+  const K = window.Karasu;
+  const $ = (id) => document.getElementById(id);
+  const out = $('out'), octx = out.getContext('2d');
+  const demo = new URLSearchParams(location.search).has('demo');
+  let eng = null, flashMsg = '', flashUntil = 0, countdown = 0;
+
+  const flash = (m, ms = 2200) => { flashMsg = m; flashUntil = performance.now() + ms; };
+
+  // ---- demo source: a fake room with a fake person, for testing without a webcam
+  function demoSource() {
+    const c = document.createElement('canvas');
+    c.width = 1280; c.height = 720;
+    const g = c.getContext('2d');
+    c.showPerson = true;
+    const draw = () => {
+      const t = performance.now() / 1000;
+      const bg = g.createLinearGradient(0, 0, 0, 720);
+      bg.addColorStop(0, '#5a6470'); bg.addColorStop(1, '#2d3138');
+      g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+      g.fillStyle = '#7b5a3c'; g.fillRect(80, 120, 260, 420);          // bookshelf
+      g.fillStyle = '#c9b48a'; for (let i = 0; i < 4; i++) g.fillRect(95, 140 + i * 100, 230, 12);
+      g.fillStyle = '#e6d9b8'; g.fillRect(900, 110, 260, 180);          // window
+      g.fillStyle = '#9fc2df'; g.fillRect(912, 122, 236, 156);
+      g.fillStyle = '#3b2f28'; g.fillRect(0, 600, 1280, 120);            // desk
+      if (c.showPerson) {
+        const sx = Math.sin(t * 0.9) * 14;
+        g.fillStyle = '#2c4a7a';                                         // shirt
+        g.beginPath(); g.ellipse(640 + sx, 690, 250, 200, 0, Math.PI, 0); g.fill();
+        g.fillRect(390 + sx, 690, 500, 40);
+        g.fillStyle = '#c79a7b'; g.fillRect(605 + sx, 430, 70, 70);     // neck
+        g.beginPath(); g.ellipse(640 + sx, 360, 95, 120, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#1d1712';                                         // hair
+        g.beginPath(); g.ellipse(640 + sx, 290, 100, 70, 0, Math.PI, 0); g.fill();
+      }
+    };
+    draw();
+    setInterval(draw, 1000 / 30);
+    return c;
+  }
+
+  async function cameraSource() {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.srcObject = s;
+    await new Promise((r) => { v.onloadedmetadata = r; setTimeout(r, 3000); });
+    await v.play().catch(() => {});
+    return v;
+  }
+
+  function toggle() {
+    if (!eng) return;
+    const r = eng.toggle();
+    if (r === 'noroom') flash('Capture the empty room first');
+    if (r === 'busy') flash('Wait for the crows…', 900);
+  }
+
+  function capture() {
+    if (!eng || countdown) return;
+    countdown = 3;
+    const tick = setInterval(() => {
+      countdown--;
+      if (countdown <= 0) {
+        clearInterval(tick);
+        countdown = -1;
+        if (demo) eng.src.showPerson = false;
+        // give the demo scene a couple of frames to redraw without the person
+        new Promise((r) => setTimeout(r, demo ? 120 : 0)).then(() => eng.captureRoom()).then(() => {
+          if (demo) eng.src.showPerson = true;
+          countdown = 0;
+          flash('Room saved. Sit back down, then snap.', 3000);
+        });
+      }
+    }, 1000);
+  }
+
+  async function setMic(on) {
+    if (on) {
+      try { await K.Snap.start(null, toggle); flash('Listening for snaps'); }
+      catch (e) { flash('Microphone blocked'); }
+    } else K.Snap.stop();
+  }
+
+  function render() {
+    let txt, cls = '';
+    if (performance.now() < flashUntil) { txt = flashMsg; cls = 'warn'; }
+    else if (countdown > 0) { txt = 'Step out of frame… ' + countdown; cls = 'warn'; }
+    else if (countdown < 0) { txt = 'Saving the room…'; cls = 'warn'; }
+    else if (!eng) txt = 'starting camera…';
+    else if (!eng.hasRoom) { txt = 'Capture the empty room first'; cls = 'warn'; }
+    else if (eng.state === 'gone') { txt = 'Gone. Snap to return.'; cls = 'gone'; }
+    else if (eng.state === 'live') { txt = 'Ready. Snap to vanish.'; cls = 'ok'; }
+    else txt = eng.state === 'vanishing' ? 'Scattering…' : 'Gathering…';
+    $('dot').className = 'dot ' + cls;
+    $('st').textContent = txt;
+    $('mic').textContent = 'Snap mic: ' + (K.Snap.handle ? 'on' : 'off');
+    $('lvl').style.width = (K.Snap.handle ? K.Snap.level * 100 : 0) + '%';
+  }
+
+  async function boot() {
+    let src;
+    try { src = demo ? demoSource() : await cameraSource(); }
+    catch (e) { flash('No camera: open with ?demo=1 to try the demo', 1e9); return; }
+    eng = new K.Engine(src);
+    out.width = eng.W; out.height = eng.H;
+    eng.onFrame = () => octx.drawImage(eng.canvas, 0, 0);
+    const saved = demo ? null : await K.loadRoom();
+    if (saved) { eng.setRoom(saved); flash('Loaded your saved room', 2500); }
+    eng.start();
+    window.__karasu = eng;   // handy for debugging
+  }
+
+  $('cap').onclick = capture;
+  $('tg').onclick = toggle;
+  $('mic').onclick = () => setMic(!K.Snap.handle);
+  $('fgt').onclick = () => { K.forgetRoom(); if (eng) { eng.hasRoom = false; eng.setState('live'); } flash('Room forgotten'); };
+  const bind = (id, get, set) => { const el = $(id); el.value = get(); el.oninput = () => set(parseFloat(el.value)); };
+  bind('sens', () => K.Snap.sens, K.Snap.setSens);
+  bind('crows', () => K.opts.crows, (v) => K.setOpt('crows', v));
+  bind('dur', () => K.opts.dur, (v) => K.setOpt('dur', v));
+  bind('thr', () => K.opts.thresh, (v) => K.setOpt('thresh', v));
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'KeyR') capture();
+    if (e.code === 'KeyH') $('ui').classList.toggle('hidden');
+  });
+  setInterval(render, 100);
+  boot();
+})();
+</script>
+</body>
+</html>

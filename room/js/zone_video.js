@@ -121,7 +121,7 @@ export async function buildVideo(ctx) {
     // the film itself
     try {
       const v = document.createElement('video');
-      v.src = './public/website-intro.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      v.src = '/public/website-intro.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace; vt.anisotropy = 8;
       const vm = new THREE.MeshBasicMaterial({ map: vt, color: new THREE.Color(1.1, 1.1, 1.1) });

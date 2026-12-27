@@ -1,6 +1,6 @@
 // Build the room for the live site: one minified file instead of ~30 modules and an unminified three.js.
 //   node tools/build.mjs
-// Writes room/dist/room-<hash>.js and points index.html at it (the block between the boot markers).
+// Writes room/dist/room-<hash>.js and points room/index.html at it (the block between the boot markers).
 // The source in room/js stays the thing you edit; the local server (serve.js) keeps loading it directly,
 // add ?dist to a local URL to try the built file.
 // esbuild is the only tool needed. It is not installed in this folder: the script uses a global one if present,
@@ -36,13 +36,13 @@ for (const f of readdirSync(dist)) if (/^room-.*\.js$/.test(f)) rmSync(join(dist
 const name = `room-${hash}.js`;
 writeFileSync(join(dist, name), code);
 
-const html = join(root, 'index.html');
+const html = join(root, 'room/index.html');
 let page = readFileSync(html, 'utf8');
 const A = '<!-- boot:start -->', B = '<!-- boot:end -->';
 const i = page.indexOf(A), j = page.indexOf(B);
-if (i < 0 || j < 0) { console.error('boot markers missing in index.html'); process.exit(1); }
-page = page.slice(0, i + A.length) + `\n<script type="module" src="./room/dist/${name}"></script>\n` + page.slice(j);
-page = page.replace(/<link rel="modulepreload" href="\.\/room\/dist\/[^"]+" \/>/, `<link rel="modulepreload" href="./room/dist/${name}" />`);
+if (i < 0 || j < 0) { console.error('boot markers missing in room/index.html'); process.exit(1); }
+page = page.slice(0, i + A.length) + `\n<script type="module" src="/room/dist/${name}"></script>\n` + page.slice(j);
+page = page.replace(/<link rel="modulepreload" href="\/room\/dist\/[^"]+" \/>/, `<link rel="modulepreload" href="/room/dist/${name}" />`);
 writeFileSync(html, page);
 const kb = (n) => (n / 1024).toFixed(0) + ' KB';
 console.log(`${name}  ${kb(code.length)} minified, ${kb(brotliCompressSync(code).length)} over the wire (brotli)`);
