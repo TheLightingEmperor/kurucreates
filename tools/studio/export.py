@@ -29,7 +29,8 @@ for k in('L0','L1','V'):
         p=np.c_[P[c][:,0],P[c][:,2],-P[c][:,1]];n=np.c_[N[c][:,0],N[c][:,2],-N[c][:,1]]
         A={'POSITION':p,'NORMAL':n}
         if b!='glow': A['COLOR_0']=np.sqrt(cc)
-        else: A['COLOR_0']=np.sqrt(cc)
+        else:
+            lm=np.repeat(mt=='lamp',3);w=P[c][lm];zc=(w[:,2].min()+w[:,2].max())/2;a_=np.arccos(np.clip(-(w[:,2]-zc)/.31,-1,1));f=(.62+.44*np.sin(a_)**1.5)*np.where(np.round(a_/np.pi*72)%2>0,.86,1.) if lm.any() else 1;cc[lm]*=np.reshape(f,(-1,1));A['COLOR_0']=np.sqrt(np.clip(cc,0,1))
         if b.startswith('tex_'): u=U[c].copy();u-=np.floor(u.min(0));A['TEXCOORD_0']=u
         if k!='V' and b!='glow': A['TEXCOORD_1']=np.c_[LM[c][:,0],1-LM[c][:,1]]
         if k=='V' and b!='glow': A['_LIGHT']=np.sqrt(np.clip(VL[c]/RANGE,0,1))

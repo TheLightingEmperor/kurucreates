@@ -23,7 +23,7 @@ import { ITEMS, byZone } from '../../room/js/content.js';
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * k * (k * (k * 6 - 15) + 10);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = Q.has('phone') || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const canvas = document.getElementById('gl'), renderer = new THREE.WebGLRenderer({ canvas, antialias: phone, powerPreference: 'high-performance', stencil: false });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.70; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.76; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a77a8); const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 260);
 const S = window.__studio = { THREE, scene, camera, renderer, phone, calm, ITEMS, byZone, targets: [], at: 'home', item: null, state: { mode: 'load' }, t: 0 };
 
@@ -36,7 +36,7 @@ const video = (u) => { const v = document.createElement('video'); Object.assign(
 // ---------- views ----------
 const GXf = 4.72;
 const VIEW = S.VIEW = {
-  home: { p: [-0.25, 1.62, 5.3], l: [-0.12, 1.42, -2], f: 50 }, films: { p: [-0.30, 1.60, -0.62], l: [-5.2, 1.72, -0.62], f: 46, w: 0.47 }, design: { p: [0.72, 1.84, 2.25], l: [4.9, 1.46, -0.90], f: 50 }, agents: { p: [-2.80, 1.60, -0.55], l: [-3.16, 1.62, -4.3], f: 48, w: 0.45 },
+  home: { p: [-0.25, 1.62, 5.3], l: [-0.12, 1.42, -2], f: 50 }, films: { p: [-0.86, 1.66, -0.62], l: [-5.2, 1.70, -0.62], f: 51, w: 0.47 }, design: { p: [0.72, 1.84, 2.25], l: [4.9, 1.46, -0.90], f: 50 }, agents: { p: [-2.80, 1.60, -0.55], l: [-3.16, 1.62, -4.3], f: 48, w: 0.45 },
   about: { p: [0.62, 1.50, -0.62], l: [-0.16, 1.24, -2.62], f: 40 }, contact: { p: [1.55, 1.52, 2.95], l: [5.0, 1.26, 3.44], f: 47 },
 };
 export const ORDER = ['home', 'films', 'design', 'agents', 'about', 'contact']; S.ORDER = ORDER;
@@ -56,7 +56,7 @@ let L, karan, board, wall, crows, kuru, catG, niches = {}, kshadow, key;
 const POSE = {
   desk: { at: [-0.10, 0, -2.52], yaw: 0.10, lean: -0.06, hip: V(0, 0.80, -0.06), footL: V(0.13, 0.142, 0.36), footR: V(-0.06, 0.150, 0.43), knee: 0.25, toe: 0.12, handL: V(0.33, 0.80, -0.20), handR: V(-0.33, 0.80, -0.20), wristL: [-0.55, 0.2, 0.25], wristR: [-0.55, 0.2, 0.25], elbow: -1.2 },
   sofa: { at: [-2.42, 0, -1.58], yaw: -Math.PI / 2, lean: -0.22, hip: V(0, 0.60, -0.03), footL: V(0.19, 0.142, 0.52), footR: V(-0.15, 0.142, 0.44), knee: 0.5, handL: V(0.21, 0.66, 0.30), handR: V(-0.21, 0.66, 0.28), wristL: [-1.1, 0, 0], wristR: [-1.1, 0, 0], elbow: -0.3 },
-  board: { at: [-1.78, 0, -3.10], yaw: -0.36, stand: 1, show: 1 }, bike: { at: [3.62, 0, -1.55], yaw: -0.95, stand: 1 }, door: { at: [4.18, 0, 2.38], yaw: -1.30, stand: 1 },
+  board: { at: [-1.78, 0, -3.10], yaw: -0.36, stand: 1, show: 1 }, bike: { at: [2.60, 0, -2.28], yaw: -0.40, stand: 1 }, door: { at: [4.18, 0, 2.38], yaw: -1.30, stand: 1 },
 };
 const WHERE = { home: 'desk', about: 'desk', films: 'sofa', agents: 'board', design: 'bike', contact: 'door' }; const K = { now: 'desk', next: null };
 function place(n) { const p = POSE[n]; K.now = n; karan.root.position.set(...p.at); karan.root.rotation.y = p.yaw; karan.root.visible = true; }
@@ -65,7 +65,8 @@ S.snap = () => { if (!karan || crows.busy) return; karan.play('snap', 1); S.audi
 
 // ---------- going places ----------
 S.go = (at, { quiet } = {}) => { if (!VIEW[at]) return; S.at = at; S.item = null; S.walk = null; fly(VIEW[at]); sendKaran(WHERE[at]); wall?.focus(null); if (at === 'films') wall?.start(); if (board) board.u.sel.value = -1; if (at === 'agents') board?.show(); S.audio?.whoosh?.(1.2); S.ui.station(at, quiet); };
-S.open = (id) => { const it = ITEMS[id]; if (!it) return; const at = it.zone === 'videos' ? 'films' : it.zone === 'ai' ? 'agents' : 'design'; const from = S.at; S.at = at; S.item = id; S.walk = null; fly(S.itemView(id), from === at ? 1.15 : 0); sendKaran(WHERE[at]); if (at === 'films') { wall.start(); wall.focus(id); } if (at === 'agents') { board.show(); board.u.sel.value = board.rows.findIndex((r) => r.id === id); } S.audio?.click?.(); S.ui.item(id); };
+// going straight to a piece: Karan is simply there, and nothing flies across it
+S.open = (id) => { const it = ITEMS[id]; if (!it) return; const at = it.zone === 'videos' ? 'films' : it.zone === 'ai' ? 'agents' : 'design'; const from = S.at; S.at = at; S.item = id; S.walk = null; fly(S.itemView(id), from === at ? 1.15 : 0); if (karan && !crows?.busy && K.now !== WHERE[at]) setTimeout(() => { if (S.item && WHERE[S.at] !== K.now && !crows.busy) place(WHERE[S.at]); }, cam.dur * 450); if (at === 'films') { wall.start(); wall.focus(id); } if (at === 'agents') { board.show(); board.u.sel.value = board.rows.findIndex((r) => r.id === id); } S.audio?.click?.(); S.ui.item(id); };
 S.step = (d) => { const i = ORDER.indexOf(S.at); S.go(ORDER[(i + d + ORDER.length) % ORDER.length]); };
 // stepping to a spot on the floor: only where a person could stand
 const BLOCK = [[-4.0, -1.55, -2.35, 1.1], [-1.4, 1.35, -4.0, -2.55], [-5.2, -4.55, -5, 6], [4.35, 5.2, -5, 2.6], [-5.2, 5.2, -5, -3.75], [4.6, 5.2, 2.6, 6], [-3.9, -3.0, 1.2, 2.2]];
@@ -134,9 +135,9 @@ function frame(now) {
   // Karan looks at you, or at what you are looking at
   const p = POSE[K.now]; h0.copy(camera.position).sub(karan.root.position); let yaw = Math.atan2(h0.x, h0.z) - karan.root.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const seen = Math.abs(yaw) < 1.75, dist = Math.hypot(h0.x, h0.z), pit = -Math.atan2(h0.y - 1.5 + (p.hip ? 0.92 - p.hip.y : 0), dist); if (p.show && !karan.act && !crows.busy && t % 9 < 0.05) karan.play('show', 5.5);
   karan.update(dt, { speed: 0, lookYaw: seen ? clamp(yaw, -1, 1) : 0, lookPitch: seen ? clamp(pit, -0.35, 0.35) : 0, pose: p.stand ? null : p }); S.karanHit.position.set(karan.root.position.x, 0.87, karan.root.position.z + (p.stand ? 0 : 0.05)); S.karanHit.updateMatrixWorld();
-  crows.update(dt, t);
+  crows.update(dt, t, camera.position);
   key.target.position.copy(karan.root.position); key.target.position.y = 0.8; key.position.copy(key.target.position).add(_v.set(-0.9, 3.1, 1.7)); key.target.updateMatrixWorld(); kshadow.position.x = karan.root.position.x; kshadow.position.z = karan.root.position.z; renderer.shadowMap.needsUpdate = true;
-  if (kuru?.g) { const k = kuru.g, a = K.now === 'desk' ? [0.72, 1.50, -2.35] : K.now === 'sofa' ? [-2.5, 1.36, -2.30] : K.now === 'board' ? [-1.35, 1.78, -3.2] : K.now === 'bike' ? [3.3, 1.95, -2.2] : [4.0, 2.0, 1.8]; h0.set(a[0], a[1] + Math.sin(t * 1.3) * 0.03, a[2]); const sp = kp.distanceTo(h0); kp.lerp(h0, 1 - Math.exp(-dt * 1.7)); k.position.copy(kp); const w = Math.atan2(camera.position.x - kp.x, camera.position.z - kp.z); k.rotation.y += Math.atan2(Math.sin(w - k.rotation.y), Math.cos(w - k.rotation.y)) * (1 - Math.exp(-dt * 4)); kuru.update(t, dt, { speed: Math.min(1.5, sp), base: S.ctx.state.music ? 'music' : 'idle' }); S.kuruHit.position.copy(kp); S.kuruHit.updateMatrixWorld(); }
+  if (kuru?.g) { const k = kuru.g, a = K.now === 'desk' ? (S.at === 'about' ? [0.42, 1.86, -2.5] : [0.72, 1.50, -2.35]) : K.now === 'sofa' ? [-2.5, 1.36, -2.30] : K.now === 'board' ? [-1.42, 2.30, -3.2] : K.now === 'bike' ? [2.05, 1.95, -2.35] : [4.0, 2.0, 1.8]; h0.set(a[0], a[1] + Math.sin(t * 1.3) * 0.03, a[2]); const sp = kp.distanceTo(h0); kp.lerp(h0, 1 - Math.exp(-dt * 1.7)); k.position.copy(kp); const w = Math.atan2(camera.position.x - kp.x, camera.position.z - kp.z); k.rotation.y += Math.atan2(Math.sin(w - k.rotation.y), Math.cos(w - k.rotation.y)) * (1 - Math.exp(-dt * 4)); kuru.update(t, dt, { speed: Math.min(1.5, sp), base: S.ctx.state.music ? 'music' : 'idle' }); S.kuruHit.position.copy(kp); S.kuruHit.updateMatrixWorld(); }
   for (const id in niches) { const n = niches[id], on = (S.item && (ID[S.item] || S.item) === id) || S.hot?.niche === id; if (on !== n.on) { n.on = on; if (on && n.X.hoverDo && S.item === id) n.X.hoverDo(); } n.s = damp(n.s || 1, on ? 1.045 : 1, 8, dt); n.g.scale.setScalar(n.s); if (S.at === 'design' || S.at === 'home' || S.walk || S.item || id === 'd-kabe') for (const f of n.ticks) f(t, dt, on); }
   draw(); S.ui.tick?.(t);
   fk.n++; fk.t += raw; if (fk.t > 2.2) { const f = fk.n / fk.t; S.fps = f; if (f < 40 && fk.lv < 4 && !Q.has('nogov')) { fk.lv++; if (fk.lv === 2 && bloom) { bloom.enabled = false; } else { dk *= 0.84; size(); } } fk.n = fk.t = 0; }
