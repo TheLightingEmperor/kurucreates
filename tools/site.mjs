@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ITEMS, CONTACT, byZone } from '../room/js/content.js';
+import VER from '../studio/js/ver.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ver = (f) => `/${f}?v=${createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 8)}`;
@@ -37,7 +38,7 @@ const quotes = () => `<div class="quotes">${ITEMS['v-love'].quotes.map(([q, w, r
 const native = (it) => (it.kicker || '').split(' · ')[0];
 
 const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23F6AE1C' d='M4 4h56v56H4z'/%3E%3Cg fill='%23fff'%3E%3Cpath d='M0 0h64v64H0zM8 8v48h48V8z' fill-rule='evenodd'/%3E%3C/g%3E%3Cpath d='M20 16h9v13l11-13h11L38 31l14 17H41L29 34v14h-9z' fill='%231A1024'/%3E%3C/svg%3E";
-const top = (cur, tc) => `<a class="skip" href="#main">Skip to the work</a><header class="top"${tc ? ` style="color:${tc}"` : ''}><a class="me" href="/">Karan Kothari</a><nav aria-label="Main">${[['/production/', 'Films'], ['/design/', 'Design & 3D'], ['/ai/', 'AI agents'], ['/', 'The world']].map(([h, t]) => `<a href="${h}"${cur === h ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}<a class="k" href="/#post">Write to me</a></nav></header>`;
+const top = (cur, tc) => `<a class="skip" href="#main">Skip to the work</a><header class="top"${tc ? ` style="color:${tc}"` : ''}><a class="me" href="/">Karan Kothari</a><nav aria-label="Main">${[['/production/', 'Films'], ['/design/', 'Design & 3D'], ['/ai/', 'AI agents'], ['/', 'The studio']].map(([h, t]) => `<a href="${h}"${cur === h ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}<a class="k" href="/#post">Write to me</a></nav></header>`;
 const foot = `<footer class="foot"><span>© 2026 Karan Kothari</span><nav aria-label="Footer"><a href="/production/">Films</a><a href="/design/">Design &amp; 3D</a><a href="/ai/">AI agents</a><a href="/work/">All on one page</a><a href="/room/">The room</a><a href="/writings/">Writing</a></nav></footer>`;
 const player = `<dialog id="player" aria-label="Viewer"><div class="h"><b></b><a target="_blank" rel="noopener">Open in a new tab</a><button type="button">Close</button></div><iframe title="Viewer" allow="autoplay; fullscreen; picture-in-picture; gamepad; microphone; camera"></iframe></dialog>`;
 function page({ path, title, desc, body, g = '#F6AE1C', tc, cur, home, og = '/site/img/og.jpg' }) {
@@ -188,8 +189,8 @@ const home = `
 </section>
 
 <section class="work roomt" id="room" ${ground('#2a150b', '#FFF1D6', '#F6AE1C', '#1A1024')}>
-  <img src="/room/poster-wide.jpg" alt="A cosy 3D studio with a desk, a green sofa, a sleeping cat and a wall of screens" loading="lazy">
-  <div class="in"><h2>Come inside</h2><p class="big" style="margin-top:24px">There is a whole 3D room behind this page. Walk around, find me at the desk, ask Kuru for a tour, and look for the 27 secrets.</p><div class="btns"><a class="btn" href="/room/">Enter the room</a></div></div>
+  <img src="/site/img/og.jpg" alt="The studio: a desk by tall windows over a city at dusk, a motorcycle on a plinth and a wall of coloured niches" loading="lazy">
+  <div class="in"><h2>Come inside</h2><p class="big" style="margin-top:24px">All of this also lives in my studio: the films on the big screen, the machines in their niches, the agents on the board, and me at the desk.</p><div class="btns"><a class="btn" href="/">Enter the studio</a></div></div>
 </section>
 ${post}
 </main>`;
@@ -197,7 +198,7 @@ page({ path: 'work/index.html', title: 'All the work: Karan Kothari', desc: 'Kar
 
 // ---------- the world ----------
 const card = post.slice(post.indexOf('<form'), post.indexOf('</form>') + 7).replace('<form class="card"', `<form class="card" data-stamps="${esc(JSON.stringify(STAMPS.map(([a, b]) => [a, b])))}"`);
-writeFileSync(join(root, 'index.html'), `<!DOCTYPE html>
+writeFileSync(join(root, 'world/index.html'), `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -228,7 +229,7 @@ writeFileSync(join(root, 'index.html'), `<!DOCTYPE html>
   <noscript><p>The world needs JavaScript. Everything in it is also on <a href="/work/">one page</a>.</p></noscript>
 </main>
 <div id="hud">
-  <header><b class="me">Karan Kothari</b><nav aria-label="Main"><button data-go="films">Films</button><button data-go="agents">AI agents</button><button data-open="index">Everything</button><button data-go="post">Write to me</button></nav></header>
+  <header><a class="me" href="/">Back to the studio</a><nav aria-label="Main"><button data-go="films">Films</button><button data-go="agents">AI agents</button><button data-open="index">Everything</button><button data-go="post">Write to me</button></nav></header>
   <p id="where" aria-live="polite"></p>
   <button id="prompt" type="button"><kbd>E</kbd><b></b><span></span></button>
   <div id="kuru" role="status"><p></p></div>
@@ -247,7 +248,45 @@ ${player}
 <!-- boot:end -->
 </body>
 </html>
-`); console.log('index.html (run tools/build.mjs world next)');
+`); console.log('world/index.html (run tools/build.mjs next)');
+
+// ---------- the studio: the home page ----------
+writeFileSync(join(root, 'index.html'), `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karan Kothari: films, design and AI agents</title>
+<meta name="description" content="Step into Karan Kothari's studio: films for brands, 3D machines and worlds, and AI agents that run every day.">
+<meta property="og:title" content="Karan Kothari: films, design and AI agents">
+<meta property="og:description" content="Films for brands, 3D machines and worlds, and AI agents that run every day. Step into the studio.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://karankothari.com/site/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F6AE1C">
+<link rel="icon" href="${ICON}">
+<link rel="preload" href="/site/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/studio/studio.glb?v=${VER}" as="fetch" crossorigin>
+<link rel="modulepreload" href="/studio/dist/studio-0.js">
+<link rel="stylesheet" href="${ver('site/site.css')}">
+<link rel="stylesheet" href="${ver('studio/studio.css')}">
+</head>
+<body class="studio">
+<!-- Generated by tools/site.mjs, then pointed at the built script by tools/build.mjs. -->
+<canvas id="gl" tabindex="-1" aria-label="A 3D view of the studio. Everything in it can also be reached from the menu and the card."></canvas>
+<header id="top"><button class="me" data-go="home">Karan Kothari</button><nav id="nav" aria-label="Main"><button data-go="films">Films</button><button data-go="design">Design<span> &amp; 3D</span></button><button data-go="agents">AI agents</button><button data-go="about">About</button><button class="k" data-go="contact">Write to me</button></nav></header>
+<main id="card" aria-live="polite"><div class="in"></div>
+<div id="mail" hidden><h2>Write to me</h2><p class="say">A film, a design, an agent, or something that needs all three.</p>${card}<div class="reach">${CONTACT.links.map(([a, b, h]) => `<a href="${esc(h)}"${h.startsWith('mailto') ? '' : ' target="_blank" rel="noopener"'}>${esc(b === 'Email' || b === 'Calendly' ? a : b)}</a>`).join('')}</div></div></main>
+<div id="low"><button id="snd" type="button" aria-pressed="false">Sound off</button><button id="next" type="button" data-go="films"><span>Next:</span><b>Films</b></button></div>
+<div id="tip" aria-hidden="true"></div><i id="ring"></i>
+<div id="load"><h1>Karan Kothari</h1><p>I make films for brands, design in 3D, and build AI agents that run every day.</p><div role="progressbar" aria-label="Opening the studio"><i></i></div><a href="/work/">See all the work on one page</a></div>
+${player}
+<script type="module" src="${ver('site/js/site.js')}"></script>
+<!-- boot:start -->
+<!-- boot:end -->
+</body>
+</html>
+`); console.log('index.html (run tools/build.mjs next)');
 
 // ---------- films ----------
 const reels = ['v-edits', 'v-ugc', 'v-fun', 'v-avatars', 'v-fashion', 'v-brand'];
@@ -263,7 +302,7 @@ ${reels.map((k, i) => `<h3 id="${k}">${esc(I[k].title)}<small>${esc(I[k].tagline
 // ---------- design & 3D ----------
 const D = { 'd-virat': ['#1B1140', '#FFF1C9', '#FFD66B', '#1B1140'], 'd-karasu': ['#4B525C', '#F7F2E4', '#F7F2E4', '#1f2329'], 'd-minna': ['#EBD5A4', '#1f1b18', '#D7422A', '#fff'], 'd-kabe': ['#141312', '#EFE7D6', '#E23B2E', '#EFE7D6'], 'd-dakiya': ['#7CC4BE', '#14272c', '#14272c', '#fff'], 'd-vanraj': ['#24331a', '#FFEBC2', '#F6AE1C', '#17210f'], 'd-scrambler': ['#CDCECD', '#17211f', '#17211f', '#fff'], 'd-gauntlet': ['#08080A', '#F3F1EA', '#D7301F', '#fff'], 'd-flintlock': ['#FFFFFF', '#3A1D12', '#3A1D12', '#fff'], 'd-island': ['#1F6B4A', '#FFF4DF', '#FFF4DF', '#143d2b'], 'd-mjc': ['#1F6B4A', '#FFF4DF', '#FFF4DF', '#143d2b'], 'd-star': ['#1F6B4A', '#FFF4DF', '#FFF4DF', '#143d2b'], 'd-clone': ['#1F6B4A', '#FFF4DF', '#FFF4DF', '#143d2b'] };
 page({ path: 'design/index.html', cur: '/design/', title: 'Design and 3D by Karan Kothari', desc: 'Films in one HTML file, a game about a postman, a Japanese study line, a desktop of stamps, and machines generated from Python.', body: `<main id="main"><section class="work lead" ${ground('#F6AE1C', '#1A1024')}><h1>Worlds, machines and screens</h1><p class="big">Machines modelled in Python, films that play from one HTML file, a town the size of a planet, and interfaces people use. Spin the models, play the game, open the apps.</p></section>
-${Object.keys(D).map((k) => { const it = I[k], pic = k === 'd-kabe' ? '<div class="btns"><a class="btn" href="/#kabe">See the clock running</a></div>' : it.media?.length === 1 ? `<img src="${it.media[0]}" alt="${esc(it.title)}" loading="lazy" style="border-radius:4px;margin-top:36px;width:100%">` : ''; return `<section class="work item" id="${k}" ${ground(...D[k])}><p class="meta">${esc(it.kind.replace(' · ', ', '))}. ${esc(it.status.replace(' · ', ', '))}.</p><h2>${esc(it.title)}</h2><div class="two"><div><p class="big">${esc(it.tagline || it.body)}</p>${it.tagline && it.body ? `<p style="margin-top:18px">${esc(it.body)}</p>` : ''}${btns(it)}${it.credit ? `<p class="credit">${esc(it.credit)}</p>` : ''}${it.note ? `<p class="credit">${esc(it.note)}</p>` : ''}</div><div>${it.specs ? facts(it.specs) : it.tags ? `<p class="tags">${it.tags.map(esc).join(', ')}</p>` : ''}</div></div>${pics(it)}${pic}</section>`; }).join('\n')}</main>` });
+${Object.keys(D).map((k) => { const it = I[k], pic = k === 'd-kabe' ? '<div class="btns"><a class="btn" href="/#d-kabe">See the clock running</a></div>' : it.media?.length === 1 ? `<img src="${it.media[0]}" alt="${esc(it.title)}" loading="lazy" style="border-radius:4px;margin-top:36px;width:100%">` : ''; return `<section class="work item" id="${k}" ${ground(...D[k])}><p class="meta">${esc(it.kind.replace(' · ', ', '))}. ${esc(it.status.replace(' · ', ', '))}.</p><h2>${esc(it.title)}</h2><div class="two"><div><p class="big">${esc(it.tagline || it.body)}</p>${it.tagline && it.body ? `<p style="margin-top:18px">${esc(it.body)}</p>` : ''}${btns(it)}${it.credit ? `<p class="credit">${esc(it.credit)}</p>` : ''}${it.note ? `<p class="credit">${esc(it.note)}</p>` : ''}</div><div>${it.specs ? facts(it.specs) : it.tags ? `<p class="tags">${it.tags.map(esc).join(', ')}</p>` : ''}</div></div>${pics(it)}${pic}</section>`; }).join('\n')}</main>` });
 
 // ---------- agents ----------
 page({ path: 'ai/index.html', cur: '/ai/', g: '#2447D8', tc: '#FFFDF7', title: 'AI agents by Karan Kothari', desc: 'Fifteen agents, platforms and automations that people use: a multi-agent harness, a sales call coach, a browser agent, a claim checker and more.', body: `<main id="main"><section class="work lead" ${ground('#2447D8', '#FFFDF7', '#F6AE1C', '#1A1024')}><h1>Agents, platforms, automations</h1><p class="big">I'm not a traditional developer. I build with AI harnesses like Claude and Codex, and ship real systems without writing code the old way.</p><div class="btns"><a class="btn" href="/#post">Describe yours</a><a class="btn alt" href="https://calendly.com/karan-kathori" target="_blank" rel="noopener">Book a call</a></div></section>
@@ -272,5 +311,5 @@ page({ path: 'ai/index.html', cur: '/ai/', g: '#2447D8', tc: '#FFFDF7', title: '
 // ---------- small pages ----------
 const small = (path, title, h, p, b, g) => page({ path, title, desc: p, g, body: `<main id="main" class="plain" style="--g:${g};background:${g}"><h1 class="mid" style="font-size:clamp(60px,12vw,200px);max-width:9ch">${h}</h1><p class="big" style="margin-top:28px">${p}</p><div class="btns">${b}</div></main>` });
 small('writings/index.html', 'Writing by Karan Kothari', 'Nothing posted yet', 'This will be a personal journal, kept in public. Check back soon.', '<a class="btn" href="/">See the work</a>', '#F6AE1C');
-small('thanks/index.html', 'Your card is in the post', 'It is in the post', "Your message arrived. I'll write back soon.", '<a class="btn" href="/">Back to the sheet</a>', '#F6AE1C');
-small('404.html', 'No such address', 'Return to sender', 'There is nothing at this address.', '<a class="btn" href="/">Back to the sheet</a><a class="btn alt" href="/room/">Enter the room</a>', '#F6AE1C');
+small('thanks/index.html', 'Your card is in the post', 'It is in the post', "Your message arrived. I'll write back soon.", '<a class="btn" href="/">Back to the studio</a>', '#F6AE1C');
+small('404.html', 'No such address', 'Return to sender', 'There is nothing at this address.', '<a class="btn" href="/">Back to the studio</a><a class="btn alt" href="/work/">All the work on one page</a>', '#F6AE1C');

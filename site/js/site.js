@@ -1,7 +1,7 @@
 import { startSheet } from './sheet.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (document.body.classList.contains('world') && !document.createElement('canvas').getContext('webgl2')) document.body.classList.add('failed');
+if (/world|studio/.test(document.body.className) && !document.createElement('canvas').getContext('webgl2')) document.body.classList.add('failed');
 
 // ---------- viewer: films, 3D models and games open over the page ----------
 const dlg = $('#player'), frame = $('iframe', dlg);
@@ -103,6 +103,7 @@ if (slot) import('./clock.js').then(({ clockSVG, setClock }) => {
   tick(); near([slot], (_, on) => { clearInterval(id); cancelAnimationFrame(raf); if (on) { tick(); id = setInterval(tick, 250); if (!calm) raf = requestAnimationFrame(swing); } });
 });
 
+window.__play = (v) => open(v.yt ? { src: `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0`, out: `https://youtu.be/${v.yt}`, title: v.title } : { src: `https://player.vimeo.com/video/${v.vimeo}?autoplay=1&title=0&byline=0&portrait=0&dnt=1`, out: `https://vimeo.com/${v.vimeo}`, title: v.title, vert: v.vertical });
 window.__frank = (id) => { const s = stamps.find((x) => x.id === id); if (s) frank(s); };
 
 // ---------- addresses from the earlier site ----------

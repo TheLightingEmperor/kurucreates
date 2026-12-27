@@ -2,18 +2,18 @@
 
 A static site on Netlify with no build step on the server: the generated files are committed and served as they are.
 
-- `/` is a world you walk through as Karan: sixteen postage stamps on a collector's desk, each with a scene standing on it. Walk, run, jump, ride the scrambler, take the tram, or travel by crow.
-- `/work/` is the same work as one page you scroll, with the sheet of stamps you can tear apart. It is also where people go if the world can't run.
+- `/` is the studio: one room, six views. Scroll, click a name in the menu, or click a thing in the room.
+- `/work/` is the same work as one page you scroll. People land there if their browser can't run 3D.
 - `/production/`, `/design/`, `/ai/` list everything. `/writings/`, `/thanks/` and `404.html` are small pages.
-- `/room/` is the earlier 3D room; the door on the Room stamp leads there.
-- Old links such as `/#videos` and `/#d-scrambler` take you to that stamp.
+- `/world/` is a playful extra: a world of stamps you walk through. The framed sheet of stamps by the studio door leads there. `/room/` is the first 3D room, kept for old links.
+- Old links such as `/#videos` and `/#d-scrambler` go to the right view.
 
 ## Run it
 ```
 node serve.js 4329   # http://localhost:4329
 ```
 
-After changing anything in `world/js`, `room/js` or the page templates, run both and commit the result:
+After changing anything in `studio/js`, `world/js`, `room/js` or the page templates, run both and commit the result:
 
 ```
 node tools/site.mjs
@@ -22,7 +22,33 @@ node tools/build.mjs
 
 The local server loads the source modules directly; add `?dist` to a URL to try the built file.
 
-## The world
+## The studio
+
+The room is modelled in Blender by script and its light is ray-traced once, then stored: two light textures for the large surfaces, and a light value on every vertex of the small things. In the browser nothing has to be lit except what moves, so it looks like a render and runs on a phone.
+
+| Path | What |
+|---|---|
+| `studio/js/main.js` | Loading, the views (`VIEW`), where Karan stands at each (`POSE`), picking, the frame loop |
+| `studio/js/ui.js` | The card, the menu, scroll, swipe, keys, hover |
+| `studio/js/things.js` | What stands in each niche (`NICHE`), the bike, the city |
+| `studio/js/wall.js`, `board.js` | The cinema wall of films; the split-flap board of agents (one quad, every flap done in the shader) |
+| `studio/js/crows.js`, `karan.js` | The flock; Karan's movement |
+| `studio/js/mats.js` | Materials that read the stored light, and reflections corrected for the shape of the room |
+| `tools/studio/arch.py`, `furnish.py` | The model: walls, windows, gallery; furniture and every object |
+| `tools/studio/textures.py`, `city.py`, `crow.py` | Paint the materials and the view; sculpt the crows |
+
+Text, links and videos come from `room/js/content.js`. To add a design piece: add it to `ITEMS`, give it a niche in `NICHES` in `arch.py` and a builder in `NICHE` in `things.js`, then re-bake.
+
+### Changing the room itself
+Needs Python with `bpy`, `numpy`, `pillow`, `xatlas`, `pyoidn`, `scikit-image`, `fast-simplification`, `fonttools`, `skia-pathops`, plus `gltf-transform`. `S` is any scratch folder with an `st` folder in it.
+
+```
+S=/tmp/bake python3 tools/studio/view.py out.png 720 450 16 "-.25,-5.3,1.62,-.12,2,1.42,54"   # a quick ray-traced still
+S=/tmp/bake python3 tools/studio/bake.py 64 2048 4096                                         # samples, atlas sizes
+S=/tmp/bake python3 tools/studio/export.py                                                    # writes studio/
+```
+
+## The world (`/world/`)
 
 | Path | What |
 |---|---|
@@ -39,7 +65,7 @@ The local server loads the source modules directly; add `?dist` to a URL to try 
 
 To add a stamp's scene: `PRINT` and `BUILD` in `districts.js` take local coordinates (x -14..14, z -17.5..17.5, north is -z). `d.b` builds still things, `d.S` makes them solid, `d.tick` animates, `d.spot` adds something to open.
 
-URL switches: `?at=kabe` starts on a stamp, `?phone` forces phone settings, `?nogov` stops the quality governor.
+URL switches: in the world `?at=kabe` starts on a stamp; everywhere `?phone` forces phone settings, `?nogov` stops the quality governor.
 
 ## The flat pages
 

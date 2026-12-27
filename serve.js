@@ -51,8 +51,8 @@ const server = http.createServer((req, res) => {
       return res.end('Not found');
     }
     const ext = path.extname(filePath).toLowerCase();
-    // dev: / and /room/ load the source modules (add ?dist to try the built files, as the live site does)
-    const app = filePath === path.join(ROOT, 'room/index.html') ? 'room' : filePath === path.join(ROOT, 'index.html') ? 'world' : null;
+    // dev: /, /world/ and /room/ load the source modules (add ?dist to try the built files, as the live site does)
+    const app = filePath === path.join(ROOT, 'room/index.html') ? 'room' : filePath === path.join(ROOT, 'world/index.html') ? 'world' : filePath === path.join(ROOT, 'index.html') ? 'studio' : null;
     if (app && !/[?&]dist\b/.test(req.url)) {
       data = Buffer.from(String(data)
         .replace(new RegExp(`<link rel="modulepreload" href="/${app}/dist/[^"]+"( /)?>\\n?`), '')

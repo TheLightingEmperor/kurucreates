@@ -1,0 +1,311 @@
+{
+"range": 5.93760347366333,
+"room": [
+5.2,
+-5.8,
+4.4,
+3.6
+],
+"screen": {
+"x": -4.98,
+"y": 0.62,
+"z": 1.98,
+"w": 4.1,
+"h": 2.306
+},
+"board": {
+"x": -3.62,
+"y": 4.3,
+"z": 1.98,
+"w": 2.86,
+"h": 1.9
+},
+"plinth": [
+2.05,
+0.35,
+0.14
+],
+"niches": [
+{
+"id": "d-virat",
+"color": "#2A1C6E",
+"p": [
+4.72,
+2.02,
+-2.86
+]
+},
+{
+"id": "d-karasu",
+"color": "#4B525C",
+"p": [
+4.72,
+2.02,
+-1.7999999999999998
+]
+},
+{
+"id": "d-minna",
+"color": "#E3A72E",
+"p": [
+4.72,
+2.02,
+-0.7399999999999998
+]
+},
+{
+"id": "d-kabe",
+"color": "#D8392B",
+"p": [
+4.72,
+2.02,
+0.3200000000000003
+]
+},
+{
+"id": "d-vanraj",
+"color": "#2F5A3A",
+"p": [
+4.72,
+2.02,
+1.3800000000000003
+]
+},
+{
+"id": "d-dakiya",
+"color": "#6FC2BA",
+"p": [
+4.72,
+0.66,
+-2.86
+]
+},
+{
+"id": "d-gauntlet",
+"color": "#15131a",
+"p": [
+4.72,
+0.66,
+-1.7999999999999998
+]
+},
+{
+"id": "d-flintlock",
+"color": "#EDE6DA",
+"p": [
+4.72,
+0.66,
+-0.7399999999999998
+]
+},
+{
+"id": "d-island",
+"color": "#1F7A6B",
+"p": [
+4.72,
+0.66,
+0.3200000000000003
+]
+},
+{
+"id": "d-mjc",
+"color": "#F07A5E",
+"p": [
+4.72,
+0.66,
+1.3800000000000003
+]
+}
+],
+"niche": [
+0.94,
+1.14,
+0.44
+],
+"mats": {
+"oak": {
+"color": "#e6ddd2",
+"rough": 0.42,
+"tex": "oak_c",
+"nrm": "oak_n",
+"ns": 0.7,
+"rtex": "oak_r"
+},
+"walnut": {
+"color": "#ffffff",
+"rough": 0.45,
+"tex": "walnut_c",
+"nrm": "walnut_n",
+"ns": 0.8,
+"rtex": "walnut_r"
+},
+"walnutv": {
+"color": "#ffffff",
+"rough": 0.45,
+"tex": "walnut_c",
+"nrm": "walnut_n",
+"ns": 0.8,
+"rtex": "walnut_r"
+},
+"oakb": {
+"color": "#ffffff",
+"rough": 0.5,
+"tex": "oakboard_c",
+"nrm": "oakboard_n",
+"ns": 0.8,
+"rtex": "oakboard_r"
+},
+"plaster": {
+"color": "#F3ECE1",
+"rough": 0.92,
+"tex": "plaster_c",
+"nrm": "plaster_n",
+"ns": 0.5,
+"rtex": null
+},
+"ceiling": {
+"color": "#F6F2EA",
+"rough": 0.95,
+"tex": "plaster_c",
+"nrm": "plaster_n",
+"ns": 0.25,
+"rtex": null
+},
+"clay": {
+"color": "#C9B39A",
+"rough": 0.9,
+"tex": "plaster_c",
+"nrm": "plaster_n",
+"ns": 0.9,
+"rtex": null
+},
+"concrete": {
+"color": "#ffffff",
+"rough": 0.7,
+"tex": "concrete_c",
+"nrm": "concrete_n",
+"ns": 0.7,
+"rtex": null
+},
+"stone": {
+"color": "#ffffff",
+"rough": 0.38,
+"tex": "stone_c",
+"nrm": "stone_n",
+"ns": 0.6,
+"rtex": null
+},
+"boucle": {
+"color": "#ffffff",
+"rough": 0.95,
+"tex": "boucle_c",
+"nrm": "boucle_n",
+"ns": 1.0,
+"rtex": null
+},
+"rust": {
+"color": "#C4552D",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"mari": {
+"color": "#E9A21F",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"plum": {
+"color": "#5A2B4E",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"sage": {
+"color": "#8C9A7B",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"denim": {
+"color": "#33456B",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"ink": {
+"color": "#241a30",
+"rough": 0.93,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"linen": {
+"color": "#ffffff",
+"rough": 0.95,
+"tex": "linen_c",
+"nrm": "linen_n",
+"ns": 1.0,
+"rtex": null
+},
+"rug": {
+"color": "#D9CBB4",
+"rough": 1.0,
+"tex": "rug_c",
+"nrm": "rug_n",
+"ns": 1.0,
+"rtex": null
+},
+"rug2": {
+"color": "#C4552D",
+"rough": 1.0,
+"tex": "rug_c",
+"nrm": "rug_n",
+"ns": 1.0,
+"rtex": null
+},
+"rug3": {
+"color": "#2b2036",
+"rough": 1.0,
+"tex": "rug_c",
+"nrm": "rug_n",
+"ns": 1.0,
+"rtex": null
+},
+"leather": {
+"color": "#7a4526",
+"rough": 0.5,
+"tex": null,
+"nrm": "leather_n",
+"ns": 0.8,
+"rtex": "leather_r"
+},
+"leatherk": {
+"color": "#1b181d",
+"rough": 0.5,
+"tex": null,
+"nrm": "leather_n",
+"ns": 0.8,
+"rtex": "leather_r"
+},
+"concp": {
+"color": "#cfc7bb",
+"rough": 0.75,
+"tex": "concrete_c",
+"nrm": "concrete_n",
+"ns": 1.0,
+"rtex": null
+}
+}
+}

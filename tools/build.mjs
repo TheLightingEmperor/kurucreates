@@ -1,7 +1,7 @@
-// Build the world (/) and the room (/room/) for the live site: one minified file each, three.js included.
-//   node tools/build.mjs [world|room]
+// Build the studio (/), the world (/world/) and the room (/room/) for the live site: one minified file each, three.js included.
+//   node tools/build.mjs [studio|world|room]
 // Writes <name>/dist/<name>-<hash>.js and points the page at it (the block between the boot markers).
-// The source in world/js and room/js stays the thing you edit; the local server (serve.js) keeps loading it directly,
+// The source in studio/js, world/js and room/js stays the thing you edit; the local server (serve.js) keeps loading it directly,
 // add ?dist to a local URL to try the built file.
 // esbuild is the only tool needed. It is not installed in this folder: the script uses a global one if present,
 // or the copy at $ESBUILD (a path to an esbuild package folder).
@@ -38,5 +38,6 @@ async function bundle(name, entry, html) {
   writeFileSync(join(root, html), page); console.log(`${file}  ${kb(code.length)} minified, ${kb(brotliCompressSync(code).length)} over the wire (brotli)`);
 }
 const only = process.argv[2];
-if (!only || only === 'world') await bundle('world', 'world/js/main.js', 'index.html');
+if (!only || only === 'studio') await bundle('studio', 'studio/js/main.js', 'index.html');
+if (!only || only === 'world') await bundle('world', 'world/js/main.js', 'world/index.html');
 if (!only || only === 'room') await bundle('room', 'room/js/main.js', 'room/index.html');
