@@ -51,11 +51,12 @@ const server = http.createServer((req, res) => {
       return res.end('Not found');
     }
     const ext = path.extname(filePath).toLowerCase();
-    // dev: the room (/room/) loads the source modules in room/js (add ?dist to try the built file, as the live site does)
-    if (filePath === path.join(ROOT, 'room/index.html') && !/[?&]dist\b/.test(req.url)) {
+    // dev: / and /room/ load the source modules (add ?dist to try the built files, as the live site does)
+    const app = filePath === path.join(ROOT, 'room/index.html') ? 'room' : filePath === path.join(ROOT, 'index.html') ? 'world' : null;
+    if (app && !/[?&]dist\b/.test(req.url)) {
       data = Buffer.from(String(data)
-        .replace(/<link rel="modulepreload" href="\/room\/dist\/[^"]+" \/>\n?/, '')
-        .replace(/<!-- boot:start -->[\s\S]*<!-- boot:end -->/, '<script type="importmap">{ "imports": { "three": "/room/vendor/three/build/three.module.js", "three/addons/": "/room/vendor/three/addons/" } }</script>\n<script type="module" src="/room/js/main.js"></script>'));
+        .replace(new RegExp(`<link rel="modulepreload" href="/${app}/dist/[^"]+"( /)?>\\n?`), '')
+        .replace(/<!-- boot:start -->[\s\S]*<!-- boot:end -->/, `<script type="importmap">{ "imports": { "three": "/room/vendor/three/build/three.module.js", "three/addons/": "/room/vendor/three/addons/" } }</script>\n<script type="module" src="/${app}/js/main.js"></script>`));
     }
     res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);

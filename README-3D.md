@@ -2,14 +2,44 @@
 
 A static site on Netlify with no build step on the server: the generated files are committed and served as they are.
 
-- `/` is a sheet of postage stamps, one per piece of work, that you can tear apart; below it each piece has its own section.
+- `/` is a world you walk through as Karan: sixteen postage stamps on a collector's desk, each with a scene standing on it. Walk, run, jump, ride the scrambler, take the tram, or travel by crow.
+- `/work/` is the same work as one page you scroll, with the sheet of stamps you can tear apart. It is also where people go if the world can't run.
 - `/production/`, `/design/`, `/ai/` list everything. `/writings/`, `/thanks/` and `404.html` are small pages.
-- `/room/` is the 3D room (three.js) that used to be the home page. Old links such as `/#videos` and `/#d-scrambler` still land in the right place.
+- `/room/` is the earlier 3D room; the door on the Room stamp leads there.
+- Old links such as `/#videos` and `/#d-scrambler` take you to that stamp.
 
 ## Run it
 ```
 node serve.js 4329   # http://localhost:4329
 ```
+
+After changing anything in `world/js`, `room/js` or the page templates, run both and commit the result:
+
+```
+node tools/site.mjs
+node tools/build.mjs
+```
+
+The local server loads the source modules directly; add `?dist` to a URL to try the built file.
+
+## The world
+
+| Path | What |
+|---|---|
+| `world/js/main.js` | Boot, player and bike physics, camera, crow travel, frame loop. `W.landing` holds where you arrive on each stamp |
+| `world/js/karan.js` | Karan's animation, all worked out live: gait with planted feet (inverse kinematics), gestures, riding pose |
+| `world/js/districts.js` | What is printed on each stamp (`PRINT`) and what stands on it (`BUILD`) |
+| `world/js/land.js` | The paper, the desk, the rails and the tram. `GRID` is the layout |
+| `world/js/ink.js` | The look: two-tone shading and one full-screen pass that draws ink lines from depth |
+| `world/js/kit.js` | Geometry builder (merges a district into one mesh), collisions, painted textures, standing letters |
+| `world/js/ui.js`, `audio.js` | Panels, prompts, Kuru's lines (`SAY`), keys and touch; synthesised sound and music |
+| `world/js/crows.js` | The flock |
+| `world/models/karan.glb` | Karan, rigged: 46k triangles, 17 bones, one 2K texture. Made from `room/models/karan-avatar.glb`: unfolded from the seated pose, fused into one closed surface, left hand mirrored to the right, original texture baked across |
+| `world/models/{bike,gauntlet,flintlock,tiger}.glb` | The real models, simplified, with colour painted on the vertices |
+
+To add a stamp's scene: `PRINT` and `BUILD` in `districts.js` take local coordinates (x -14..14, z -17.5..17.5, north is -z). `d.b` builds still things, `d.S` makes them solid, `d.tick` animates, `d.spot` adds something to open.
+
+URL switches: `?at=kabe` starts on a stamp, `?phone` forces phone settings, `?nogov` stops the quality governor.
 
 ## The flat pages
 
@@ -18,7 +48,7 @@ node serve.js 4329   # http://localhost:4329
 | `room/js/content.js` | **All project text, links and video IDs**, shared by the flat pages and the room |
 | `tools/site.mjs` | Writes every flat page: `node tools/site.mjs`. The order of the stamps, the home page sections and the longer copy are in it. Do not edit the generated HTML by hand |
 | `tools/stamps.mjs` | Draws the stamps into `site/stamps/` with headless Chromium: `NODE_PATH=$(npm root -g) node tools/stamps.mjs` |
-| `site/site.css`, `site/js/site.js` | Styles; viewer overlay, postcard form, KarasuCam demo, Minna Line, live clock and calendar |
+| `site/site.css`, `site/js/site.js` | Styles; viewer overlay, postcard form (also used by the world), KarasuCam demo, Minna Line, live clock and calendar |
 | `site/js/sheet.js` | The tearable sheet: cloth physics and drawing in plain WebGL2. Without WebGL2, or with reduced motion on, the same stamps show as a flat grid of links |
 | `site/js/clock.js` | KABE's clock, with the gears in the movement's true ratios |
 | `site/video/`, `site/minna/`, `site/img/` | Loops and stills recorded from the pieces themselves |
@@ -73,4 +103,4 @@ You stand inside the room (there is no outside overview). Drag to look, click th
 - URL switches: `?skip` (no loader), `?only=desk,man`, `?noao`, `?nobloom`, `?msaa=4`, `?q=0.7`, `?cam=…`.
 
 ## Credits
-Wasteland Scrambler concept by @nora.pragmatik. KarasuCam: the idea of snapping to vanish comes from VanishCam by JOJIN JOHN. Vanraj tiger model "Tiger" by Blender Artist (CC BY 4.0). three.js © three.js authors (MIT).
+Wasteland Scrambler concept by @nora.pragmatik. Anek typefaces (SIL OFL). KarasuCam: the idea of snapping to vanish comes from VanishCam by JOJIN JOHN. Vanraj tiger model "Tiger" by Blender Artist (CC BY 4.0). three.js © three.js authors (MIT).

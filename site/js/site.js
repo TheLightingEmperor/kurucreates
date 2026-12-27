@@ -1,6 +1,7 @@
 import { startSheet } from './sheet.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (document.body.classList.contains('world') && !document.createElement('canvas').getContext('webgl2')) document.body.classList.add('failed');
 
 // ---------- viewer: films, 3D models and games open over the page ----------
 const dlg = $('#player'), frame = $('iframe', dlg);
@@ -16,16 +17,20 @@ document.addEventListener('click', (e) => {
 // ---------- things that wake up when they come into view ----------
 const near = (els, fn, margin = '300px') => { const o = new IntersectionObserver((es) => es.forEach((e) => fn(e.target, e.isIntersecting, () => o.unobserve(e.target))), { rootMargin: margin }); els.forEach((x) => o.observe(x)); };
 near($$('video[data-src]'), (v, on) => { if (calm) return; if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); });
-near($$('.vid'), (v, on, done) => { if (!on) return; done();
+const thumbs = (root = document) => near($$('.vid:not([data-on])', root).map((v) => (v.dataset.on = 1, v)), (v, on, done) => { if (!on) return; done();
   const set = (u) => { v.style.backgroundImage = `url("${u}")`; };
   if (v.dataset.yt) return set(`https://i.ytimg.com/vi/${v.dataset.yt}/hqdefault.jpg`);
   fetch(`https://vimeo.com/api/oembed.json?url=https://vimeo.com/${v.dataset.vimeo}&width=960`).then((r) => r.json()).then((d) => { if (d.width && d.height) v.classList.toggle('tall', d.height > d.width); if (d.thumbnail_url) set(d.thumbnail_url.replace(/_\d+x\d+|_\d+(?=\?|$)/, '_960')); }).catch(() => {});
 });
 
+thumbs();
+if (window.__world) window.__world.wireVids = thumbs; window.__thumbs = thumbs;
+
 // ---------- the sheet and the postcard ----------
 const hero = $('.hero'), links = $$('.static a'), card = $('.card');
 const stamps = links.map((a) => ({ id: a.dataset.id, name: $('img', a).alt, href: a.getAttribute('href'), src: $('img', a).getAttribute('src'), video: a.dataset.video, tag: +a.dataset.tag || 0 }));
 const go = (h) => { if (h[0] === '#') { const t = $(h); if (!t) return; if (t.tagName === 'DETAILS') t.open = true; t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); history.replaceState(null, '', h); } else location.href = h; };
+if (!stamps.length && card?.dataset.stamps) for (const [id, name] of JSON.parse(card.dataset.stamps)) stamps.push({ id, name, src: `/site/stamps/${id}.webp` });
 let franked = 0;
 function frank(s) { if (!card) return; const i = $('.frank img'); i.src = s.src; i.alt = `Stamp: ${s.name}`; $('[name=stamp]', card).value = s.name; franked = stamps.findIndex((x) => x.id === s.id); }
 if (hero) {
@@ -97,6 +102,8 @@ if (slot) import('./clock.js').then(({ clockSVG, setClock }) => {
   const swing = (t) => { bal.setAttribute('transform', `rotate(${Math.sin(t / 1000 * Math.PI * 2) * 130})`); raf = requestAnimationFrame(swing); };
   tick(); near([slot], (_, on) => { clearInterval(id); cancelAnimationFrame(raf); if (on) { tick(); id = setInterval(tick, 250); if (!calm) raf = requestAnimationFrame(swing); } });
 });
+
+window.__frank = (id) => { const s = stamps.find((x) => x.id === id); if (s) frank(s); };
 
 // ---------- addresses from the earlier site ----------
 const old = { videos: '#films', ai: '#agents', design: '#virat', about: '#home', contact: '#post', 'd-mjc': '#screens', 'd-star': '#screens', 'd-clone': '#screens', 'd-island': '#screens' };
