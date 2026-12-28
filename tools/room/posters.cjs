@@ -1,6 +1,6 @@
-// Photographs the opening view for the loading screen and the share image.   node tools/room/posters.cjs [port]
+// Photographs the opening view for the loading screen and the share image.   node tools/room/posters.cjs [port] [wide|tall|og]
 const { chromium } = require('playwright'), path = require('path'), { execFileSync } = require('child_process'), root = path.join(__dirname, '../..');
-const shots = [['room/poster-wide.jpg', 1600, 913, ''], ['room/poster-tall.jpg', 900, 1600, ''], ['site/img/og.jpg', 1200, 630, '']];
+const shots = [['room/poster-wide.jpg', 1600, 913, ''], ['room/poster-tall.jpg', 900, 1600, ''], ['site/img/og.jpg', 1200, 630, '']].filter(([f]) => !process.argv[3] || f.includes(process.argv[3]));
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   await Promise.all(shots.map(async ([file, w, h]) => {

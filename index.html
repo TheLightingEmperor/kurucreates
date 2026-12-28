@@ -20,8 +20,8 @@
 <link rel="preload" href="/site/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/room/room.css?v=dcbdc635" />
 <!-- the room's code is one built file (tools/build.mjs); the avatar and its decoder start downloading with it -->
-<link rel="modulepreload" href="/room/dist/room-b5690e45ab.js" />
-<link rel="preload" href="/room/light/room.bin?v=da0ce285" as="fetch" crossorigin />
+<link rel="modulepreload" href="/room/dist/room-86ac253ade.js" />
+<link rel="preload" href="/room/light/room.bin?v=ff676402" as="fetch" crossorigin />
 <link rel="preload" href="/room/models/karan-avatar.glb" as="fetch" crossorigin />
 <link rel="preload" href="/room/vendor/three/addons/libs/draco/gltf/draco_wasm_wrapper.js" as="fetch" crossorigin />
 <link rel="preload" href="/room/vendor/three/addons/libs/draco/gltf/draco_decoder.wasm" as="fetch" crossorigin />
@@ -104,7 +104,7 @@
   window.addEventListener('error', function (e) { if (document.body.classList.contains('ready')) return; var s = document.getElementById('step'); if (s) s.innerHTML = 'This browser could not open the room. <a href="/work/">See all the work on one page</a>.'; });
 </script>
 <!-- boot:start -->
-<script type="module" src="/room/dist/room-b5690e45ab.js"></script>
+<script type="module" src="/room/dist/room-86ac253ade.js"></script>
 <!-- boot:end -->
 </body>
 </html>
