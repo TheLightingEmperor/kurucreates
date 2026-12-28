@@ -19,7 +19,7 @@ const BLOCKS = [
   [-2.68, -1.42, 1.36, 2.6],   // scrambler plinth
   [-0.08, 0.92, -0.45, 1.45],  // couch
   [1.42, 2.02, -0.05, 1.05],   // coffee table
-  [0.8, 1.36, 1.64, 2.2],      // floor lamp
+  [1.0, 1.56, -1.14, -0.58],   // floor lamp
   [-1.2, -0.6, 2.0, 2.6],      // pouf
   [3.12, 3.6, -1.4, 1.2],      // media console
   [2.6, 3.3, 1.1, 1.75],       // cinema camera
@@ -31,11 +31,13 @@ export function initNav(ctx) {
   const cam = ctx.camera, dom = ctx.renderer.domElement, ui = ctx.ui;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
-  const nav = { mode: 'walk', zone: 'home', item: null, entered: false };
+  const nav = { mode: 'home', zone: 'home', item: null, entered: false };
 
   ctx.views.about = ctx.views.about || { cam: [0.62, 1.14, -0.5], look: [-0.75, 1.06, -1.8], fov: 38 }; // at his eye level: the sculpt looks slightly down
   ctx.views.contact = ctx.views.contact || { cam: [1.45, 1.38, 2.74], look: [3.6, 0.92, 2.2], fov: 50 };
-  const zoneMark = { videos: [3.45, 2.5, -0.1], ai: [-3.45, 2.42, -0.75], design: [-3.3, 2.5, 1.5], about: [ctx.desk ? ctx.desk.x : -0.75, 1.72, -1.75], contact: [3.5, 2.2, 2.15] };
+  ctx.views.home = { cam: [3.02, 1.92, 2.74], look: [-0.75, 0.98, -1.5], fov: 60 };
+  ctx.views.homeTall = { cam: [3.0, 1.86, 2.72], look: [-0.62, 0.42, -1.25], fov: 50 };
+  const zoneMark = { videos: [2.92, 1.62, 1.42], ai: [-3.45, 2.42, -0.75], design: [-3.3, 2.5, 1.5], about: [ctx.desk ? ctx.desk.x : -0.75, 1.72, -1.75], contact: [3.5, 2.2, 2.15] };
 
   // ---------- where feet may go ----------
   function resolve(p) {
@@ -96,7 +98,8 @@ export function initNav(ctx) {
 
   function focusPose(out) {
     const s = nav.mode === 'item' && nav.item && ctx.spots[nav.item]?.cam ? ctx.spots[nav.item] : null;
-    const v = s ? { cam: s.cam, look: s.look, fov: s.fov || (ctx.views[nav.zone]?.fov || 42) - 4 } : ctx.views[nav.zone];
+    let v = s ? { cam: s.cam, look: s.look, fov: s.fov || (ctx.views[nav.zone]?.fov || 42) - 4 } : ctx.views[nav.zone];
+    if (nav.mode === 'home' && ctx.vw < ctx.vh) v = ctx.views.homeTall;
     const aspect = ctx.vw / ctx.vh, f = THREE.MathUtils.degToRad(v.fov || 42);
     out.pos.set(...v.cam);
     out.quat.setFromRotationMatrix(_m.lookAt(out.pos, _a.set(...v.look), _up));
@@ -124,11 +127,11 @@ export function initNav(ctx) {
   function setHash(h) { try { history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search); } catch (e) { /* file:// */ } }
   function syncChrome() {
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.go === nav.zone));
-    const walking = nav.mode === 'walk';
+    const walking = nav.mode === 'home';
     document.getElementById('back').hidden = walking;
-    document.querySelector('#back span').textContent = nav.mode === 'item' ? ZONES[nav.zone]?.title || 'Back' : 'Step back';
+    document.querySelector('#back span').textContent = nav.mode === 'item' ? ZONES[nav.zone]?.title || 'Back' : 'Whole room';
     const touch = matchMedia('(pointer: coarse)').matches;
-    document.getElementById('hint').textContent = walking ? (touch ? 'Drag to look · tap the floor to walk · tap anything' : 'Drag to look · click the floor or use W A S D to walk · click anything') : (ZONES[nav.zone]?.hint || 'Move the mouse to look around · Esc to step back');
+    document.getElementById('hint').textContent = nav.mode !== 'walk' && !walking ? '' : walking ? (touch ? 'Tap anything. Drag to look around.' : 'Click anything. Drag to look around, click the floor to walk.') : (ZONES[nav.zone]?.hint || 'Drag to look around, Esc to step back.');
     shift.target = ui.panelOpen && ctx.vw > 820 ? Math.min(410, ctx.vw * 0.36) * 0.5 : 0;
     shift.targetY = ui.panelOpen && ctx.vw <= 820 ? ctx.vh * 0.24 : 0;
     document.body.dataset.zone = nav.zone;
@@ -138,8 +141,7 @@ export function initNav(ctx) {
     if (!nav.entered) return;
     ctx.guide?.interrupt?.();
     if (z === 'home' || !ZONES[z]) { // back to where you came in
-      if (nav.mode !== 'walk') toWalk();
-      ui.closePanel(); setHash(''); walkTo(SPAWN.pos.x, SPAWN.pos.z); walk.yawT = nearestAngle(SPAWN.yaw, walk.yaw); walk.pitchT = SPAWN.pitch; syncChrome(); return;
+      ui.closePanel(); setHash(''); nav.mode = 'home'; nav.zone = 'home'; nav.item = null; syncChrome(); fly(); return;
     }
     if (!ctx.views[z]) { ui.toast('That corner is still being built.'); return; }
     nav.mode = 'zone'; nav.zone = z; nav.item = null;
@@ -156,20 +158,19 @@ export function initNav(ctx) {
   };
   // the guide drives these: glide to a zone or item without opening its panel
   nav.tour = (st) => { nav.mode = st.item ? 'item' : 'zone'; nav.zone = st.zone; nav.item = st.item || null; ui.closePanel(); setHash(''); syncChrome(); fly(); if (st.zone === 'about' && !st.item) setTimeout(() => ctx.man?.wave(), 900); };
-  nav.release = () => { if (nav.mode !== 'walk') { toWalk(); ui.closePanel(); setHash(''); syncChrome(); } };
+  nav.release = () => nav.go('home');
   nav.back = () => {
     if (ui.frameOpen) return ui.closeFrame();
     if (ctx.guide?.touring) return ctx.guide.stop();
     if (ui.current?.eggs) { ui.closePanel(); if (nav.mode === 'item') ui.showItem(nav.item); else if (nav.mode === 'zone') ui.showZone(nav.zone); syncChrome(); return; }
     if (nav.mode === 'item') return nav.go(nav.zone);
-    if (nav.mode === 'zone') { toWalk(); ui.closePanel(); setHash(''); syncChrome(); }
+    if (nav.mode === 'zone' || nav.mode === 'walk') nav.go('home');
   };
   nav.enter = (instant) => {
     nav.entered = true;
     document.body.classList.add('in');
     const h = decodeURIComponent(location.hash.slice(1));
-    if (instant) walk.pos.copy(walk.want);
-    walkQuat(cur.quat); cur.pos.copy(walk.pos); cur.fov = walkFov() + (instant ? 0 : 5);
+    focusPose(cur); if (!instant && !reduce) { cur.pos.y += 0.12; cur.fov += 5; }
     if (ITEMS[h]) { nav.mode = 'item'; nav.zone = ITEMS[h].zone; nav.item = h; ui.showItem(h); fly(instant ? 0.01 : 0); } else if (ZONES[h] && h !== 'home' && ctx.views[h]) { nav.mode = 'zone'; nav.zone = h; ui.showZone(h); fly(instant ? 0.01 : 0); }
     syncChrome();
   };
@@ -182,7 +183,7 @@ export function initNav(ctx) {
     el.tabIndex = -1; el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     marks.appendChild(el); mk.push({ el, pos: pos.isVector3 ? pos : V(pos), show, vis: false });
   };
-  Object.entries(zoneMark).forEach(([z, p], i) => { if (ctx.views[z]) addMark('zone', p, `<b>${String(i + 1).padStart(2, '0')}</b>${z === 'about' ? 'Karan' : z === 'contact' ? 'Say hello' : ZONES[z].title}`, ZONES[z].color, () => nav.go(z), () => nav.mode === 'walk'); });
+  Object.entries(zoneMark).forEach(([z, p], i) => { if (ctx.views[z]) addMark('zone', p, z === 'about' ? 'Karan' : z === 'contact' ? 'Say hello' : ZONES[z].title, ZONES[z].color, () => nav.go(z), () => nav.mode === 'walk' || nav.mode === 'home'); });
   Object.values(ctx.spots).forEach((s) => { const it = ITEMS[s.id]; if (!it) return; addMark('item', s.pos, it.title, ZONES[it.zone].color, () => nav.openItem(s.id), () => (nav.zone === it.zone && nav.item !== s.id) || (nav.mode === 'walk' && cur.pos.distanceToSquared(s.pos) < 6.2)); });
   function updateMarks() {
     for (const m of mk) {
@@ -239,6 +240,7 @@ export function initNav(ctx) {
     if (!ptr.down) return; ptr.down = false;
     if (ptr.moved >= 7 || tw.on) return;
     const h = pick(e.clientX, e.clientY); if (h) return act(h);
+    if (nav.mode === 'home') { const f = floorAt(); if (f) toWalk(); }
     if (nav.mode === 'walk') { const f = floorAt(); if (f) { walkTo(f.x, f.z); ring.position.set(walk.want.x, 0.022, walk.want.z); ringS.pulse = 1; ctx.audio?.step?.(); } }
   });
   dom.addEventListener('pointercancel', () => { ptr.down = false; });
@@ -252,7 +254,7 @@ export function initNav(ctx) {
     if (!ptr.dirty || ptr.down || tw.on || !nav.entered) return;
     const now = performance.now(); if (now - ptr.last < 70) return; ptr.last = now; ptr.dirty = false;
     const h = pick(ptr.x, ptr.y);
-    const f = !h && nav.mode === 'walk' ? floorAt() : null;
+    const f = !h && (nav.mode === 'walk' || nav.mode === 'home') ? floorAt() : null;
     dom.style.cursor = h ? 'pointer' : 'grab';
     if (h && h.data.label) { tip.textContent = h.data.label; tip.style.transform = `translate(${ptr.x + 14}px, ${ptr.y + 16}px)`; tip.classList.add('show'); } else tip.classList.remove('show');
     if (f && ringS.pulse <= 0) { ring.position.set(f.x, 0.022, f.z); ringS.want = 1; } else if (!f) ringS.want = 0;
@@ -272,6 +274,7 @@ export function initNav(ctx) {
     if (k >= '1' && k <= '5') return nav.go(order[+k - 1]);
     if (k === '0' || k === 'h') return nav.go('home');
     if (k === 'm') return document.getElementById('sound').click();
+    if (nav.mode === 'home' && 'wasd'.includes(k)) toWalk();
     if (nav.mode === 'walk') { if (MOVE[k]) { keys.add(k); e.preventDefault(); } return; }
     if (inSeq) return;
     if (k === 'arrowright' || k === 'arrowleft') {

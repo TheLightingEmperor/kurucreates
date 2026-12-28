@@ -263,7 +263,7 @@ export async function buildVideo(ctx) {
     cg.setIndex(idx);
     cg.computeVertexNormals();
     coneMat = new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, k: { value: 1 }, strength: { value: 0.28 }, tint: { value: new THREE.Color(0.78, 0.86, 1.0) } },
+      uniforms: { t: { value: 0 }, k: { value: 1 }, strength: { value: 0.13 }, tint: { value: new THREE.Color(0.78, 0.86, 1.0) } },
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       vertexShader: `attribute float wgt; varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying float vWgt;
         void main(){ vUv = uv; vWgt = wgt; vN = normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,

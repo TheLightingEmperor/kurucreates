@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ITEMS, CONTACT, byZone } from '../room/js/content.js';
-import VER from '../studio/js/ver.js';
+import LIGHT from '../room/js/lightver.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ver = (f) => `/${f}?v=${createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 8)}`;
@@ -19,7 +19,7 @@ const STAMPS = [
   ['scrambler', 'Wasteland Scrambler', '#scrambler'], ['film', 'Films', '#films'], ['karasu', 'KarasuCam', '#karasu', '/site/video/karasu-s.mp4', 52], ['virat', 'Virat Roop', '#virat', '/site/video/virat-s.mp4', 132],
   ['kabe', 'KABE', '#kabe'], ['vanraj', 'Vanraj', '#vanraj'], ['harness', 'AI Harness', '#a-harness'], ['dakiya', 'Dakiya', '#dakiya'],
   ['minna', 'Minna Line', '#minna'], ['gauntlet', 'Web-Shooter Gauntlet', '#gauntlet'], ['coach', 'Sales Call Coach', '#a-coach'], ['room', 'The Room', '#room'],
-  ['kuru', 'Kuru', '/room/'], ['claims', 'Viral Claim Checker', '#a-claims'], ['flintlock', 'Flintlock', '#flintlock'], ['avatars', 'AI Avatars', '/production/#v-avatars'],
+  ['kuru', 'Kuru', '/'], ['claims', 'Viral Claim Checker', '#a-claims'], ['flintlock', 'Flintlock', '#flintlock'], ['avatars', 'AI Avatars', '/production/#v-avatars'],
 ];
 
 // ---------- shared pieces ----------
@@ -38,8 +38,8 @@ const quotes = () => `<div class="quotes">${ITEMS['v-love'].quotes.map(([q, w, r
 const native = (it) => (it.kicker || '').split(' · ')[0];
 
 const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23F6AE1C' d='M4 4h56v56H4z'/%3E%3Cg fill='%23fff'%3E%3Cpath d='M0 0h64v64H0zM8 8v48h48V8z' fill-rule='evenodd'/%3E%3C/g%3E%3Cpath d='M20 16h9v13l11-13h11L38 31l14 17H41L29 34v14h-9z' fill='%231A1024'/%3E%3C/svg%3E";
-const top = (cur, tc) => `<a class="skip" href="#main">Skip to the work</a><header class="top"${tc ? ` style="color:${tc}"` : ''}><a class="me" href="/">Karan Kothari</a><nav aria-label="Main">${[['/production/', 'Films'], ['/design/', 'Design & 3D'], ['/ai/', 'AI agents'], ['/', 'The studio']].map(([h, t]) => `<a href="${h}"${cur === h ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}<a class="k" href="/#post">Write to me</a></nav></header>`;
-const foot = `<footer class="foot"><span>© 2026 Karan Kothari</span><nav aria-label="Footer"><a href="/production/">Films</a><a href="/design/">Design &amp; 3D</a><a href="/ai/">AI agents</a><a href="/work/">All on one page</a><a href="/room/">The room</a><a href="/writings/">Writing</a></nav></footer>`;
+const top = (cur, tc) => `<a class="skip" href="#main">Skip to the work</a><header class="top"${tc ? ` style="color:${tc}"` : ''}><a class="me" href="/">Karan Kothari</a><nav aria-label="Main">${[['/production/', 'Films'], ['/design/', 'Design & 3D'], ['/ai/', 'AI agents'], ['/', 'The room']].map(([h, t]) => `<a href="${h}"${cur === h ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}<a class="k" href="/#post">Write to me</a></nav></header>`;
+const foot = `<footer class="foot"><span>© 2026 Karan Kothari</span><nav aria-label="Footer"><a href="/production/">Films</a><a href="/design/">Design &amp; 3D</a><a href="/ai/">AI agents</a><a href="/work/">All on one page</a><a href="/">The room</a><a href="/world/">The world of stamps</a><a href="/writings/">Writing</a></nav></footer>`;
 const player = `<dialog id="player" aria-label="Viewer"><div class="h"><b></b><a target="_blank" rel="noopener">Open in a new tab</a><button type="button">Close</button></div><iframe title="Viewer" allow="autoplay; fullscreen; picture-in-picture; gamepad; microphone; camera"></iframe></dialog>`;
 function page({ path, title, desc, body, g = '#F6AE1C', tc, cur, home, og = '/site/img/og.jpg' }) {
   const html = `<!DOCTYPE html>
@@ -189,8 +189,8 @@ const home = `
 </section>
 
 <section class="work roomt" id="room" ${ground('#2a150b', '#FFF1D6', '#F6AE1C', '#1A1024')}>
-  <img src="/site/img/og.jpg" alt="The studio: a desk by tall windows over a city at dusk, a motorcycle on a plinth and a wall of coloured niches" loading="lazy">
-  <div class="in"><h2>Come inside</h2><p class="big" style="margin-top:24px">All of this also lives in my studio: the films on the big screen, the machines in their niches, the agents on the board, and me at the desk.</p><div class="btns"><a class="btn" href="/">Enter the studio</a></div></div>
+  <img src="/site/img/og.jpg" alt="A cosy room at night: a green couch with a sleeping cat, a desk under a neon sign and rain on the window" loading="lazy">
+  <div class="in"><h2>Come inside</h2><p class="big" style="margin-top:24px">All of this also lives in my room: the films on the big screen, the machines on the workbench, the agents on the wall, and me at the desk. Kuru will show you around.</p><div class="btns"><a class="btn" href="/">Enter the room</a></div></div>
 </section>
 ${post}
 </main>`;
@@ -229,7 +229,7 @@ writeFileSync(join(root, 'world/index.html'), `<!DOCTYPE html>
   <noscript><p>The world needs JavaScript. Everything in it is also on <a href="/work/">one page</a>.</p></noscript>
 </main>
 <div id="hud">
-  <header><a class="me" href="/">Back to the studio</a><nav aria-label="Main"><button data-go="films">Films</button><button data-go="agents">AI agents</button><button data-open="index">Everything</button><button data-go="post">Write to me</button></nav></header>
+  <header><a class="me" href="/">Back to the room</a><nav aria-label="Main"><button data-go="films">Films</button><button data-go="agents">AI agents</button><button data-open="index">Everything</button><button data-go="post">Write to me</button></nav></header>
   <p id="where" aria-live="polite"></p>
   <button id="prompt" type="button"><kbd>E</kbd><b></b><span></span></button>
   <div id="kuru" role="status"><p></p></div>
@@ -250,43 +250,8 @@ ${player}
 </html>
 `); console.log('world/index.html (run tools/build.mjs next)');
 
-// ---------- the studio: the home page ----------
-writeFileSync(join(root, 'index.html'), `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Karan Kothari: films, design and AI agents</title>
-<meta name="description" content="Step into Karan Kothari's studio: films for brands, 3D machines and worlds, and AI agents that run every day.">
-<meta property="og:title" content="Karan Kothari: films, design and AI agents">
-<meta property="og:description" content="Films for brands, 3D machines and worlds, and AI agents that run every day. Step into the studio.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://karankothari.com/site/img/og.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F6AE1C">
-<link rel="icon" href="${ICON}">
-<link rel="preload" href="/site/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/studio/studio.glb?v=${VER}" as="fetch" crossorigin>
-<link rel="modulepreload" href="/studio/dist/studio-0.js">
-<link rel="stylesheet" href="${ver('site/site.css')}">
-<link rel="stylesheet" href="${ver('studio/studio.css')}">
-</head>
-<body class="studio">
-<!-- Generated by tools/site.mjs, then pointed at the built script by tools/build.mjs. -->
-<canvas id="gl" tabindex="-1" aria-label="A 3D view of the studio. Everything in it can also be reached from the menu and the card."></canvas>
-<header id="top"><button class="me" data-go="home">Karan Kothari</button><nav id="nav" aria-label="Main"><button data-go="films">Films</button><button data-go="design">Design<span> &amp; 3D</span></button><button data-go="agents">AI agents</button><button data-go="about">About</button><button class="k" data-go="contact">Write to me</button></nav></header>
-<main id="card" aria-live="polite"><div class="in"></div>
-<div id="mail" hidden><h2>Write to me</h2><p class="say">A film, a design, an agent, or something that needs all three.</p>${card}<div class="reach">${CONTACT.links.map(([a, b, h]) => `<a href="${esc(h)}"${h.startsWith('mailto') ? '' : ' target="_blank" rel="noopener"'}>${esc(b === 'Email' || b === 'Calendly' ? a : b)}</a>`).join('')}</div></div></main>
-<div id="low"><button id="snd" type="button" aria-pressed="false">Sound off</button><button id="next" type="button" data-go="films"><span>Next:</span><b>Films</b></button></div>
-<div id="tip" aria-hidden="true"></div><i id="ring"></i>
-<div id="load"><h1>Karan Kothari</h1><p>I make films for brands, design in 3D, and build AI agents that run every day.</p><div role="progressbar" aria-label="Opening the studio"><i></i></div><a href="/work/">See all the work on one page</a></div>
-${player}
-<script type="module" src="${ver('site/js/site.js')}"></script>
-<!-- boot:start -->
-<!-- boot:end -->
-</body>
-</html>
-`); console.log('index.html (run tools/build.mjs next)');
+// ---------- the room: the home page (edit tools/room/page.html) ----------
+writeFileSync(join(root, 'index.html'), readFileSync(join(root, 'tools/room/page.html'), 'utf8').replace('{{ICON}}', ICON).replace('{{CSS}}', ver('room/room.css')).replace('{{LIGHT}}', LIGHT)); console.log('index.html (run tools/build.mjs next)');
 
 // ---------- films ----------
 const reels = ['v-edits', 'v-ugc', 'v-fun', 'v-avatars', 'v-fashion', 'v-brand'];
@@ -311,5 +276,5 @@ page({ path: 'ai/index.html', cur: '/ai/', g: '#2447D8', tc: '#FFFDF7', title: '
 // ---------- small pages ----------
 const small = (path, title, h, p, b, g) => page({ path, title, desc: p, g, body: `<main id="main" class="plain" style="--g:${g};background:${g}"><h1 class="mid" style="font-size:clamp(60px,12vw,200px);max-width:9ch">${h}</h1><p class="big" style="margin-top:28px">${p}</p><div class="btns">${b}</div></main>` });
 small('writings/index.html', 'Writing by Karan Kothari', 'Nothing posted yet', 'This will be a personal journal, kept in public. Check back soon.', '<a class="btn" href="/">See the work</a>', '#F6AE1C');
-small('thanks/index.html', 'Your card is in the post', 'It is in the post', "Your message arrived. I'll write back soon.", '<a class="btn" href="/">Back to the studio</a>', '#F6AE1C');
-small('404.html', 'No such address', 'Return to sender', 'There is nothing at this address.', '<a class="btn" href="/">Back to the studio</a><a class="btn alt" href="/work/">All the work on one page</a>', '#F6AE1C');
+small('thanks/index.html', 'Your card is in the post', 'It is in the post', "Your message arrived. I'll write back soon.", '<a class="btn" href="/">Back to the room</a>', '#F6AE1C');
+small('404.html', 'No such address', 'Return to sender', 'There is nothing at this address.', '<a class="btn" href="/">Back to the room</a><a class="btn alt" href="/work/">All the work on one page</a>', '#F6AE1C');

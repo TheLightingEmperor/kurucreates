@@ -6,7 +6,7 @@ import { buildKuru } from './kuru.js';
 import { ZONES, ITEMS, byZone } from './content.js';
 
 const ZONE_SAY = {
-  about: "That's Karan. Films, 3D and AI agents, all from that one chair. Click him and he'll turn round.",
+  about: "That's Karan. Films, 3D and AI agents, all from that one chair. Click him to say hi.",
   videos: 'The edit bay. Brand films, AI ads, avatars and short-form. Everything on the console is a reel.',
   ai: 'Mission control. Each screen is an agent or platform he shipped, running live. The cartridges are the early ones.',
   design: "The workbench. These are the real models, built in code. The arcade plays his game, right here.",
@@ -28,7 +28,7 @@ export async function buildGuide(ctx) {
 
   // ---------------------------------------------------------------- the speech bubble
   const el = document.createElement('div'); el.id = 'guide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kuru, your guide');
-  el.innerHTML = '<div class="who"><b>KURU</b><span class="prog"></span><button class="gx" aria-label="Dismiss">✕</button></div><p class="txt"></p><div class="acts"></div><div class="mini"></div>';
+  el.innerHTML = '<div class="who"><b>Kuru</b><span class="prog"></span><button class="gx" aria-label="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button></div><p class="txt"></p><div class="acts"></div><div class="mini"></div>';
   document.body.appendChild(el);
   const $txt = el.querySelector('.txt'), $acts = el.querySelector('.acts'), $mini = el.querySelector('.mini'), $prog = el.querySelector('.prog');
   const B = { open: false, full: '', shown: 0, hideAt: 0 };
@@ -57,15 +57,15 @@ export async function buildGuide(ctx) {
     G.i = clamp(i, 0, G.stops.length - 1); const st = G.stops[G.i], last = G.i === G.stops.length - 1;
     G.driving = true; ctx.nav.tour(st); G.driving = false;
     const acts = [];
-    if (G.i > 0) acts.push({ label: '←', go: () => show(G.i - 1) });
-    acts.push(last ? { label: 'Say hello', primary: true, go: () => { G.stop(true); ctx.nav.go('contact'); } } : { label: 'Next →', primary: true, go: () => show(G.i + 1) });
+    if (G.i > 0) acts.push({ label: 'Back', go: () => show(G.i - 1) });
+    acts.push(last ? { label: 'Say hello', primary: true, go: () => { G.stop(true); ctx.nav.go('contact'); } } : { label: 'Next', primary: true, go: () => show(G.i + 1) });
     const mini = [];
     if (st.item) mini.push({ label: 'Open it', go: () => { const id = st.item; pause(); ctx.nav.openItem(id); } });
     else if (st.zone !== 'about' && st.zone !== 'contact') mini.push({ label: 'See the list', go: () => { const z = st.zone; pause(); ctx.nav.go(z); } });
     const nz = G.stops.findIndex((q, j) => j > G.i && !q.item && q.zone !== st.zone);
     if (st.item && nz > 0) mini.push({ label: `Skip to ${pretty(G.stops[nz].zone)}`, go: () => show(nz) });
     mini.push({ label: 'End tour', go: () => G.stop() });
-    say(st.say, acts, mini, { prog: `${G.i + 1} / ${G.stops.length} · ${pretty(st.zone)}` });
+    say(st.say, acts, mini, { prog: `${G.i + 1} of ${G.stops.length}` });
     onArrive(st.item ? 'proud' : last ? 'happy' : 'excited', 1.7);
   }
   const pause = () => { G.touring = false; G.paused = true; hush(); K.mood('thinking', 2.2); };
@@ -81,7 +81,7 @@ export async function buildGuide(ctx) {
     const wasAsleep = K.is() === 'sleepy'; G.poke?.();
     const go = (z) => () => { hush(); ctx.nav.go(z); };
     const acts = G.paused ? [{ label: 'Resume tour', primary: true, go: G.resume }] : [{ label: 'Quick tour', primary: true, go: () => G.start(false) }, { label: 'Show me everything', go: () => G.start(true) }];
-    say(G.paused ? 'Shall we carry on, or somewhere else?' : 'Where to?', acts, [{ label: 'Videos', go: go('videos') }, { label: 'AI Agents', go: go('ai') }, { label: 'Design & 3D', go: go('design') }, { label: 'Say hello', go: go('contact') }, { label: 'Never mind', go: hush }]);
+    say(G.paused ? 'Shall we carry on, or somewhere else?' : 'Where to?', acts, [{ label: 'Videos', go: go('videos') }, { label: 'AI agents', go: go('ai') }, { label: 'Design and 3D', go: go('design') }, { label: 'Say hello', go: go('contact') }, { label: 'Never mind', go: hush }]);
     K.mood(wasAsleep ? 'surprised' : 'curious', wasAsleep ? 1.1 : 2.4);
     ctx.eggs?.trigger?.('guide');
   };
@@ -96,7 +96,7 @@ export async function buildGuide(ctx) {
     let seen = false; try { seen = !!sessionStorage.getItem('kk-kuru'); } catch (e) { /* */ }
     if (seen || location.hash.length > 1) return;
     K.mood('happy', 2.6); K.wave(2.2);
-    say("Hi, I'm Kuru. I look after this room. Want me to show you around?", [{ label: 'Quick tour', primary: true, go: () => G.start(false) }, { label: 'Show me everything', go: () => G.start(true) }],
+    say("Hi, I'm Kuru. This is Karan's room. He makes films, designs in 3D and builds AI agents. Shall I show you around?", [{ label: 'Quick tour', primary: true, go: () => G.start(false) }, { label: 'Show me everything', go: () => G.start(true) }],
       [{ label: "I'll wander", go: () => { try { sessionStorage.setItem('kk-kuru', '1'); } catch (e) { /* */ } say('Okay. Drag to look, click the floor to walk. Click me if you get lost. There is soft music too: press M.', [], [], { hold: 7 }); K.mood('wink', 1.6); } }]);
   };
   document.getElementById('guideBtn')?.addEventListener('click', () => (G.touring ? G.stop() : B.open && !B.hideAt ? hush() : G.menu()));
@@ -115,6 +115,10 @@ export async function buildGuide(ctx) {
       const sp = nav.item ? ctx.spots[nav.item] : null, v = ctx.views[nav.zone];
       if (sp && sp.cam) { _c.set(...sp.cam); if (sp.look) interest.set(...sp.look); else interest.copy(sp.pos); _d.copy(_c).sub(interest); const L = _d.length(); _d.normalize(); _r.crossVectors(_d, UP).normalize(); const side = ctx.vw / ctx.vh < 1 ? 0.12 : 0.22; out.copy(interest).addScaledVector(_d, 0.3 * L).addScaledVector(_r, side * L).addScaledVector(UP, 0.09 * L); S.size = clamp(L * 0.6, 0.32, 1); has = true; }
       else if (v) { _c.set(...v.cam); interest.set(...v.look); _d.copy(_c).sub(interest); const L = _d.length(); _d.normalize(); _r.crossVectors(_d, UP).normalize(); out.copy(interest).addScaledVector(_d, Math.min(1.0, L * 0.42)).addScaledVector(_r, 0.62).addScaledVector(UP, 0.34); has = true; }
+    }
+    if (nav && nav.mode === 'home') { // beside the couch, where he hides neither Karan nor the sign
+      cam.getWorldDirection(_f); _r.crossVectors(_f, UP).normalize(); _c.crossVectors(_r, _f).normalize(); const a = ctx.vw / ctx.vh, s = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.5;
+      out.copy(cam.position).addScaledVector(_f, 1.5).addScaledVector(_r, a < 1 ? -0.62 * s * a : -0.36 * s * a).addScaledVector(_c, a < 1 ? 0.34 * s : -0.2 * s); return false;
     }
     if (!has) { // keep the visitor company: ahead and a little to the left, below eye level
       cam.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1); _f.normalize(); _r.crossVectors(_f, UP);
@@ -177,6 +181,7 @@ export async function buildGuide(ctx) {
         const w = el.offsetWidth, h = el.offsetHeight, padR = ctx.ui?.panelOpen ? 440 : 16;
         let x = (_p.x * 0.5 + 0.5) * ctx.vw + 26, y = (-_p.y * 0.5 + 0.5) * ctx.vh - h - 6;
         if (_p.z > 1 || Math.abs(_p.x) > 1.25 || Math.abs(_p.y) > 1.25) { x = 28; y = ctx.vh - h - 86; } // he is out of view: park it
+        el.classList.toggle('flip', ctx.nav?.mode === 'home'); if (ctx.nav?.mode === 'home') { x = (_p.x * 0.5 + 0.5) * ctx.vw - w - 44; y = (-_p.y * 0.5 + 0.5) * ctx.vh - h * 0.42; }
         x = clamp(x, 16, ctx.vw - w - padR); y = clamp(y, 74, ctx.vh - h - 74);
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }

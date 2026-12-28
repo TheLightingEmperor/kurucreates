@@ -28,9 +28,14 @@
   to = "/design/media/:splat"
   status = 301
 
-# the flat home page is the home page again (the studio is at /, the first 3D room at /room/) since 2026-12-27
+# the room is the home page; the flat version is /work/
 [[redirects]]
   from = "/classic/*"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/room/"
   to = "/"
   status = 301
 
@@ -52,16 +57,6 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-[[headers]]
-  for = "/room/"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/room/index.html"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
 # site.js imports sheet.js and clock.js by plain name, so these are always checked for a newer version
 [[headers]]
   for = "/site/js/*"
@@ -73,8 +68,9 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# stored light: every address carries a version, so it can be cached for good
 [[headers]]
-  for = "/studio/dist/*"
+  for = "/room/light/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 

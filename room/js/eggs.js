@@ -59,7 +59,7 @@ export async function buildEggs(ctx) {
     if (!L) return; L.on = on;
     if (L.light) { if (L.base === undefined) L.base = L.light.intensity; L.light.intensity = on ? L.base : 0; }
     if (L.bulb) L.bulb.visible = on; if (L.halo) L.halo.visible = on;
-    if (L.shade) { if (!orig.has(L.shade)) orig.set(L.shade, L.shade.emissiveIntensity); L.shade.emissiveIntensity = on ? orig.get(L.shade) : 0.02; }
+    if (L.shade) { if (!orig.has(L.shade)) orig.set(L.shade, L.shade.emissiveIntensity); for (const m of [L.shade, ...(ctx.dressed?.get(L.shade) || [])]) m.emissiveIntensity = on ? orig.get(L.shade) : 0.02; }
     setTimeout(() => ctx.captureEnv(), 60);
   }
   const H = E.handlers;

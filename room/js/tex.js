@@ -336,7 +336,7 @@ export function cityBackdrop(w = 1024, h = 768, seed = 12) {
   const r = rng(seed);
   const [c, x] = canvas(w, h);
   const sky = x.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#060a16'); sky.addColorStop(0.55, '#101a33'); sky.addColorStop(0.8, '#2a2540'); sky.addColorStop(1, '#3a2a3a');
+  sky.addColorStop(0, '#141b42'); sky.addColorStop(0.4, '#2c3468'); sky.addColorStop(0.68, '#5d4a80'); sky.addColorStop(1, '#94607a');
   x.fillStyle = sky; x.fillRect(0, 0, w, h);
   // moon haze
   const mg = x.createRadialGradient(w * 0.72, h * 0.2, 0, w * 0.72, h * 0.2, 260);
@@ -345,11 +345,11 @@ export function cityBackdrop(w = 1024, h = 768, seed = 12) {
   x.beginPath(); x.arc(w * 0.72, h * 0.2, 26, 0, 7); x.fillStyle = '#eef2ff'; x.fill();
   // far to near skylines
   for (let layer = 0; layer < 4; layer++) {
-    const baseY = h * (0.52 + layer * 0.11), tone = 10 + layer * 5;
+    const baseY = h * (0.52 + layer * 0.11), tone = 44 - layer * 9;
     let px = -20;
     while (px < w) {
       const bw = r.range(26, 90) * (1 + layer * 0.35), bh = r.range(60, 300) * (1 - layer * 0.12);
-      x.fillStyle = `rgb(${tone},${tone + 3},${tone + 12})`;
+      x.fillStyle = `rgb(${tone},${tone + 2},${tone + 26 - layer * 3})`;
       x.fillRect(px, baseY - bh, bw, h);
       if (r() < 0.3) { x.fillRect(px + bw * 0.4, baseY - bh - r.range(10, 40), 3, 40); }
       // windows

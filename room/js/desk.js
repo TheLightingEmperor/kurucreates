@@ -450,7 +450,7 @@ export function buildDesk(ctx) {
       // light spilling on the brick behind each word
       const sp = glow(ng, words[i][1], 0.75, [x + b.userData.width / 2, 0.02, 0.004], 0.1);
       sp.scale.set(b.userData.width * 1.5 + 0.2, 0.42, 1);
-      neon.push({ g: b, spill: sp, color: new THREE.Color(words[i][1]) });
+      neon.push({ g: b, spill: sp, color: new THREE.Color(words[i][1]).lerp(new THREE.Color(1, 1, 1), 0.3) }); // the gas burns paler than its glow
       x += b.userData.width + gap;
     });
     // acrylic backing + standoffs + lead

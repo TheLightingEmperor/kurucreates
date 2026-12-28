@@ -109,7 +109,7 @@ export function buildShell(ctx) {
           vec2 cu = clamp(vUv * 0.72 + 0.14 + par, 0.002, 0.998);
           // each drop is a tiny lens: it shows the scene upside-down and sharper
           vec3 lens = texture2D(cityBlur, clamp(cu + nn * 0.11, 0.002, 0.998)).rgb * 0.75 + texture2D(city, clamp(cu + nn * 0.07, 0.002, 0.998)).rgb * 0.35;
-          vec3 soft = texture2D(cityBlur, cu + nn * 0.004).rgb;
+          vec3 soft = texture2D(cityBlur, cu + nn * 0.004).rgb * .75 + texture2D(city, cu + nn * 0.004).rgb * .36;
           vec3 col = mix(soft, lens * 1.15, wet);
           col += vec3(0.6, 0.7, 1.0) * smoothstep(0.75, 1.0, wet) * 0.05;
           col += vec3(0.7, 0.8, 1.0) * flash * (0.6 + 0.4 * soft.b);

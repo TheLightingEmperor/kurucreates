@@ -10,13 +10,13 @@ export const ZONES = {
     hint: 'The edit bay. Pick anything on the console or the screen.',
   },
   ai: {
-    title: 'AI Agents', kicker: '03 / AI Agents', color: BRAND.lime, classic: '/ai/',
+    title: 'AI agents', kicker: '03 / AI Agents', color: BRAND.lime, classic: '/ai/',
     blurb: "Agents, platforms and automations, built with AI harnesses like Claude and Codex. I'm not a traditional developer: I ship real systems without writing code the old way.",
     stats: [['9', 'New builds'], ['6', 'Voice providers wired'], ['6', 'More on the shelf'], ['3', 'Agents running daily']],
     hint: 'Mission control. Every screen is a live build; the shelf holds the early ones.',
   },
   design: {
-    title: 'Design & 3D', kicker: '02 / Design', color: BRAND.design, classic: '/design/',
+    title: 'Design and 3D', kicker: '02 / Design', color: BRAND.design, classic: '/design/',
     blurb: 'Machines, worlds and interfaces. The 3D work is generated from Python, from meshes and rigs to rust and dial faces, so every piece can be rebuilt in seconds.',
     stats: [['3', 'Models you can spin'], ['36', 'Townsfolk in Dakiya'], ['49', 'Printable gauntlet parts'], ['2', 'Films in one HTML file each']],
     hint: 'The workbench. The models on it are the real ones.',
@@ -26,7 +26,7 @@ export const ZONES = {
     blurb: "I'm Karan Kothari. I make films for brands and creators, I design in 3D and on screen, and I build AI agents that run every day. Three separate practices, one room.",
   },
   contact: {
-    title: 'Say hello.', kicker: 'Contact', color: BRAND.white,
+    title: 'Say hello', kicker: 'Contact', color: BRAND.white,
     blurb: 'A film, a design, an agent, or something that needs all three. Tell me what you have in mind.',
   },
 };

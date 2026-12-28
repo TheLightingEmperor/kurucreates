@@ -1,7 +1,7 @@
 import { startSheet } from './sheet.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (/world|studio/.test(document.body.className) && !document.createElement('canvas').getContext('webgl2')) document.body.classList.add('failed');
+if (/world/.test(document.body.className) && !document.createElement('canvas').getContext('webgl2')) document.body.classList.add('failed');
 
 // ---------- viewer: films, 3D models and games open over the page ----------
 const dlg = $('#player'), frame = $('iframe', dlg);

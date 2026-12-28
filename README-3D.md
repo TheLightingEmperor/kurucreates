@@ -2,10 +2,10 @@
 
 A static site on Netlify with no build step on the server: the generated files are committed and served as they are.
 
-- `/` is the studio: one room, six views. Scroll, click a name in the menu, or click a thing in the room.
+- `/` is the room: Karan at his desk on a rainy night, and Kuru, a small robot who shows visitors around. Click things, use the menu, or take the tour.
 - `/work/` is the same work as one page you scroll. People land there if their browser can't run 3D.
 - `/production/`, `/design/`, `/ai/` list everything. `/writings/`, `/thanks/` and `404.html` are small pages.
-- `/world/` is a playful extra: a world of stamps you walk through. The framed sheet of stamps by the studio door leads there. `/room/` is the first 3D room, kept for old links.
+- `/world/` is a playful extra: a world of stamps you walk through, linked from the footer of the flat pages. `/room/` redirects to `/`.
 - Old links such as `/#videos` and `/#d-scrambler` go to the right view.
 
 ## Run it
@@ -13,7 +13,7 @@ A static site on Netlify with no build step on the server: the generated files a
 node serve.js 4329   # http://localhost:4329
 ```
 
-After changing anything in `studio/js`, `world/js`, `room/js` or the page templates, run both and commit the result:
+After changing anything in `room/js`, `world/js` or the page templates (`tools/room/page.html` is the home page), run both and commit the result:
 
 ```
 node tools/site.mjs
@@ -22,31 +22,34 @@ node tools/build.mjs
 
 The local server loads the source modules directly; add `?dist` to a URL to try the built file.
 
-## The studio
+## The room
 
-The room is modelled in Blender by script and its light is ray-traced once, then stored: two light textures for the large surfaces, and a light value on every vertex of the small things. In the browser nothing has to be lit except what moves, so it looks like a render and runs on a phone.
+Everything in the room is built by script in the browser (`room/js`). Its light is ray-traced once in Blender and stored in `room/light/`: textures for walls, floor and large furniture, and a value on every point of the small things. There are two layers, warm (the lamps) and cool (the night, the neon, the screens), so the wall switch and the lamps still work. Only Karan, Kuru, the cat and models that load late are lit live.
 
 | Path | What |
 |---|---|
-| `studio/js/main.js` | Loading, the views (`VIEW`), where Karan stands at each (`POSE`), picking, the frame loop |
-| `studio/js/ui.js` | The card, the menu, scroll, swipe, keys, hover |
-| `studio/js/things.js` | What stands in each niche (`NICHE`), the bike, the city |
-| `studio/js/wall.js`, `board.js` | The cinema wall of films; the split-flap board of agents (one quad, every flap done in the shader) |
-| `studio/js/crows.js`, `karan.js` | The flock; Karan's movement |
-| `studio/js/mats.js` | Materials that read the stored light, and reflections corrected for the shape of the room |
-| `tools/studio/arch.py`, `furnish.py` | The model: walls, windows, gallery; furniture and every object |
-| `tools/studio/textures.py`, `city.py`, `crow.py` | Paint the materials and the view; sculpt the crows |
+| `room/js/main.js` | Loading, the frame loop, and `restLights()`: what is still lit live |
+| `room/js/light.js` | Reads the stored light and puts it on the meshes |
+| `room/js/nav.js` | The opening view (`ctx.views.home`), walking, clicking, keys |
+| `room/js/guide.js`, `kuru.js` | Kuru: what he says, where he flies, his face |
+| `room/js/shell.js`, `cozy.js`, `desk.js`, `zone_*.js` | The room itself and everything in it |
+| `room/js/ui.js`, `room/room.css` | The card, films and viewers, the form |
+| `room/js/content.js` | All text, links and videos, also used by the flat pages |
+| `tools/room/scene.py` | The lamps, the moon and the glow of the screens |
 
-Text, links and videos come from `room/js/content.js`. To add a design piece: add it to `ITEMS`, give it a niche in `NICHES` in `arch.py` and a builder in `NICHE` in `things.js`, then re-bake.
+Changing words, links or colours needs nothing more than the two commands above. If you add, remove or move an object, the stored light no longer matches: the room notices, and falls back to its plain live lights until you bake again.
 
-### Changing the room itself
-Needs Python with `bpy`, `numpy`, `pillow`, `xatlas`, `pyoidn`, `scikit-image`, `fast-simplification`, `fonttools`, `skia-pathops`, plus `gltf-transform`. `S` is any scratch folder with an `st` folder in it.
+### Baking the light
+Needs the local server running, Playwright, and Python with `bpy`, `numpy`, `scipy`, `pillow`, `xatlas` and `pyoidn`. `S` is any scratch folder with an `st` folder in it; `bpy` is looked for in `$S/bpy` too. The final quality takes about half an hour on four cores.
 
 ```
-S=/tmp/bake python3 tools/studio/view.py out.png 720 450 16 "-.25,-5.3,1.62,-.12,2,1.42,54"   # a quick ray-traced still
-S=/tmp/bake python3 tools/studio/bake.py 64 2048 4096                                         # samples, atlas sizes
-S=/tmp/bake python3 tools/studio/export.py                                                    # writes studio/
+node tools/room/dump.cjs                                                              # saves the room as the browser builds it
+S=/tmp/bake python3 tools/room/view.py out.png 640 400 16 "3,1.9,2.7,-.75,1,-1.5,60"  # a quick ray-traced still, to judge the lamps
+S=/tmp/bake python3 tools/room/bake.py 40 2048 3072                                   # samples, wall and furniture texture sizes
+S=/tmp/bake python3 tools/room/pack.py                                                # writes room/light/
 ```
+
+`?live` shows the room with live lights only, `?phone` forces phone settings.
 
 ## The world (`/world/`)
 
@@ -92,14 +95,14 @@ The live page loads one built file, `room/dist/room-<hash>.js`, not the modules 
 node tools/build.mjs
 ```
 
-It rebuilds the file and points `room/index.html` at it; commit both. The local server keeps loading `room/js` directly (add `?dist` to try the built file). `esbuild` is the only tool needed; the script says where it looks for it.
+It rebuilds the file and points `index.html` at it; commit both. The local server keeps loading `room/js` directly (add `?dist` to try the built file). `esbuild` is the only tool needed; the script says where it looks for it.
 
 Load speed notes: `?cold` forces a first-visit shader compile (the GPU's cache otherwise hides it), `?phone=1` forces the lighter phone settings, and `window.__marks` holds the timings. `room/poster-wide.jpg` and `room/poster-tall.jpg` are stills of the opening view shown while the room loads; retake them if that view changes (`W=1600 H=1000 sh tools/shot.sh posterwide "" "" 0.3`, and `W=780 H=1688 ... "phone=1"` for the tall one).
 
 ## Where things are
 | Path | What |
 |---|---|
-| `room/index.html`, `room/room.css` | Page shell, loader, nav, panels, viewer overlay, the Netlify contact form |
+| `tools/room/page.html`, `room/room.css` | Page shell, loader, nav, panels, viewer overlay, the Netlify contact form |
 | `room/js/main.js` | Renderer, post chain, staged build, frame loop, quality governor |
 | `room/js/content.js` | **All portfolio text, links and video IDs** (edit here to add a project) |
 | `room/js/shell.js` | Floor, walls, rainy window, beams, door, string lights |
@@ -118,10 +121,10 @@ Load speed notes: `?cold` forces a first-visit shader compile (the GPU's cache o
 ## Giving a project a place in the room
 1. Add an entry to `ITEMS` in `room/js/content.js` (copy a neighbour).
 2. In the matching zone file, register the object: `ctx.hit(mesh, { id: 'item:<id>', label })` and `ctx.spot('<id>', [x, y, z], { cam, look })`.
-The panel, index list, marker, deep link (`/room/#<id>`) and prev/next all follow from those two steps.
+The panel, index list, marker, deep link (`/#<id>`) and prev/next all follow from those two steps.
 
 ## Controls
-You stand inside the room (there is no outside overview). Drag to look, click the floor or use `W A S D` / arrows to walk, scroll to step forward and back, click anything. `1`–`5` glide to a corner, `0` returns to the entrance, `Esc` steps back from a corner (you stay standing there), `←/→` step through items while a panel is open, `M` sound. It opens straight into the room; sound is off until asked for. Deep links: `/room/#videos`, `/room/#ai`, `/room/#design`, `/room/#about`, `/room/#contact`, `/room/#d-scrambler` …
+The page opens on a view of the whole room. Click the floor and you are standing in it: drag to look, click the floor or use `W A S D` / arrows to walk, scroll to step forward and back, click anything. `1`–`5` glide to a corner, `0` returns to the entrance, `Esc` steps back from a corner (you stay standing there), `←/→` step through items while a panel is open, `M` sound. It opens straight into the room; sound is off until asked for. Deep links: `/room/#videos`, `/room/#ai`, `/room/#design`, `/room/#about`, `/room/#contact`, `/room/#d-scrambler` …
 
 ## Review tools (dev only)
 - `sh tools/shot.sh NAME "px,py,pz,tx,ty,tz,fov;…" "only=desk,cozy"` — headless stills of the canvas into `_shots/`.
