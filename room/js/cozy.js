@@ -45,7 +45,7 @@ export async function buildCozy(ctx) {
   // =====================================================================================
   const couch = group(room, { p: [0.42, 0, 0.5], r: [0, Math.PI / 2, 0], name: 'couch' }); // local +z faces the screen (+x world)
   {
-    const velvet = M.fabric(0x2c3a2b, { rough: 0.92, sheen: 0.55, sheenColor: 0x5f7a52, scale: 30, n: 0.35 });
+    const velvet = M.fabric(0x3f4f31, { rough: 0.92, sheen: 0.45, sheenColor: 0x6f8458, scale: 30, n: 0.35 });
     const W = 1.86, Dp = 0.9;
     // plinth + turned legs
     add(couch, boxUV(xf(rbox(W - 0.06, 0.07, Dp - 0.08, 0.01, 2), { p: [0, 0.165, 0] }), 1), M.darkWood);
@@ -62,10 +62,10 @@ export async function buildCozy(ctx) {
       add(couch, cushion(0.7, 0.42, 0.17, { puff: 0.5, seg: 16, seed: 30 + sx }), velvet, { p: [sx * 0.36, 0.72, -0.22], r: [-0.22, 0, 0] });
     }
     // piping along the front edge
-    add(couch, tube([[-W / 2 + 0.2, 0.395, Dp / 2 - 0.02], [0, 0.398, Dp / 2 - 0.016], [W / 2 - 0.2, 0.395, Dp / 2 - 0.02]], 0.006, 6, 20), M.fabric(0x242d21), { cast: false });
+    add(couch, tube([[-W / 2 + 0.2, 0.395, Dp / 2 - 0.02], [0, 0.398, Dp / 2 - 0.016], [W / 2 - 0.2, 0.395, Dp / 2 - 0.02]], 0.006, 6, 20), M.fabric(0x33412a), { cast: false });
     // throw pillows
-    add(couch, pillow(0.42, 0.42, 0.17, { seed: 41 }), M.fabric(0xb5832c, { scale: 14, n: 0.9, weave: 'knitN' }), { p: [-0.62, 0.74, -0.06], r: [-0.42, 0.25, 0.12] });
-    add(couch, pillow(0.38, 0.38, 0.16, { seed: 42 }), M.fabric(0x8a4630, { scale: 20, n: 0.7 }), { p: [-0.3, 0.7, -0.02], r: [-0.5, -0.2, -0.1] });
+    add(couch, pillow(0.42, 0.42, 0.17, { seed: 41 }), M.fabric(0xd49a2f, { scale: 14, n: 0.9, weave: 'knitN' }), { p: [-0.62, 0.74, -0.06], r: [-0.42, 0.25, 0.12] });
+    add(couch, pillow(0.38, 0.38, 0.16, { seed: 42 }), M.fabric(0xb4532f, { scale: 20, n: 0.7 }), { p: [-0.3, 0.7, -0.02], r: [-0.5, -0.2, -0.1] });
     add(couch, pillow(0.36, 0.24, 0.14, { seed: 43, pinch: 0.05 }), M.fabric(0xd9d2c0, { scale: 12, n: 1.0, weave: 'knitN' }), { p: [0.56, 0.66, 0.0], r: [-0.55, -0.3, 0.05] });
     // knit blanket thrown over the far arm: a sheet that follows the arm then falls
     {
@@ -147,7 +147,7 @@ export async function buildCozy(ctx) {
   // FLOOR LAMP (the warm key) + PENDANT (soft fill)
   // =====================================================================================
   {
-    const fl = group(room, { p: [1.08, 0, 1.92], name: 'floorLamp' });
+    const fl = group(room, { p: [1.28, 0, -0.86], name: 'floorLamp' });
     const legs = [];
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.4; legs.push(tube([[Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3], [Math.cos(a) * 0.05, 1.18, Math.sin(a) * 0.05]], 0.014, 8, 4)); }
     add(fl, merge(legs), M.oak);
@@ -174,7 +174,8 @@ export async function buildCozy(ctx) {
     add(pd, cyl(0.0025, 0.0025, 0.55, 5), M.rubber, { p: [0, 2.42, 0], cast: false });
     add(pd, cyl(0.03, 0.03, 0.02, 14), M.steel, { p: [0, 2.69, 0] });
     const globeMat = new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 1, emissive: new THREE.Color(1.0, 0.68, 0.38), emissiveIntensity: 0.5, normalMap: M.rep(M.D.plasterN, 3, 2), normalScale: new THREE.Vector2(0.6, 0.6) });
-    const gg = sphere(0.21, 32, 22); { const p = gg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); const rib = 1 + Math.cos(y * 150) * 0.012; p.setX(i, p.getX(i) * rib); p.setZ(i, p.getZ(i) * rib); p.setY(i, y * 0.92); } gg.computeVertexNormals(); }
+    const prof = []; for (let i = 0; i <= 96; i++) { const a = -Math.PI / 2 + 0.2 + (i / 96) * (Math.PI - 0.4); prof.push([Math.cos(a) * 0.235 * (1 + 0.016 * Math.abs(Math.sin((i / 96) * Math.PI * 16))), Math.sin(a) * 0.2]); }
+    const gg = lathe(prof, 56); add(pd, merge([xf(new THREE.TorusGeometry(prof[0][0], 0.0035, 6, 40), { p: [0, 1.98 + prof[0][1], 0], r: [Math.PI / 2, 0, 0] }), xf(new THREE.TorusGeometry(prof[96][0], 0.0035, 6, 40), { p: [0, 1.98 + prof[96][1], 0], r: [Math.PI / 2, 0, 0] })]), M.steel, { cast: false });
     add(pd, gg, globeMat, { p: [0, 1.98, 0], cast: false });
     const ph = glow(pd, 0xffb870, 0.8, [0, 1.98, 0], 0.12);
     const pp = new THREE.PointLight(new THREE.Color(1.0, 0.72, 0.46), 7.5, 8, 1.7); pp.position.set(0, 1.96, 0); pd.add(pp);
@@ -423,7 +424,7 @@ export async function buildCozy(ctx) {
       const u = (i + 0.5) / pics.length, x = lerp(xa, xb, u), y = y0 - Math.sin(Math.PI * u) * 0.05;
       const pg = group(sg, { p: [x, y, 0.101], r: [0.05, 0, (R() - 0.5) * 0.16] });
       add(pg, rbox(0.088, 0.106, 0.0012, 0.0005, 1), M.paper, { p: [0, -0.055, 0] });
-      const t = ctx.loadTex(`./design/media/${nm}.jpg`);
+      const t = ctx.loadTex(`/design/media/${nm}.jpg`);
       add(pg, new THREE.PlaneGeometry(0.076, 0.076), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }), { p: [0, -0.046, 0.0009], cast: false });
       add(pg, rbox(0.008, 0.022, 0.006, 0.002, 1), M.oak, { p: [0, -0.004, 0.001] });
     });
@@ -675,13 +676,13 @@ export async function buildCozy(ctx) {
       }; im.src = img;
       return t;
     };
-    frame(room, 0.5, 0.7, poster('VANRAJ', 'KING OF THE FOREST', './design/media/vr-wide.jpg', BRAND.film), [3.599, 1.72, -2.35], [0, -Math.PI / 2, 0]);
-    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', './design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.4, -2.44], [0, Math.PI / 2, 0]);
+    frame(room, 0.5, 0.7, poster('VANRAJ', 'KING OF THE FOREST', '/design/media/vr-wide.jpg', BRAND.film), [3.599, 1.72, -2.35], [0, -Math.PI / 2, 0]);
+    frame(room, 0.42, 0.59, poster('SCRAMBLER', 'WASTELAND · V-TWIN', '/design/media/sc-sideright.jpg', BRAND.design), [-3.599, 1.4, -2.44], [0, Math.PI / 2, 0]);
     const type = label(512, 720, (x, w, h) => { x.fillStyle = '#e9e2d0'; x.fillRect(0, 0, w, h); x.fillStyle = '#16171a'; x.font = `150px ${FONT.disp}`; x.textAlign = 'left'; ['STORY', 'FIRST.'].forEach((l, i) => x.fillText(l, 40, 190 + i * 132)); x.fillStyle = '#b3352f'; x.fillRect(40, 350, 120, 10); x.fillStyle = '#16171a'; x.font = `17px ${FONT.mono}`; ['built to stop the scroll.', '', 'films, forms & agents', 'est. somewhere around', '3 a.m.'].forEach((l, i) => x.fillText(l, 40, 420 + i * 28)); x.font = `13px ${FONT.mono}`; x.fillText('N° 042 / 100', 40, 680); });
     frame(room, 0.42, 0.59, type, [-3.599, 2.12, -2.44], [0, Math.PI / 2, 0.0], { mat: M.oak });   // hung clear above the Scrambler one-sheet (they used to overlap)
     // the wall behind you when you walk in: a salon hang of the work itself
     const hang = [[-0.52, 1.8, 0.66, 0.42, 'sc-frontthreequarterleft'], [0.3, 1.88, 0.5, 0.32, 'vr-dawn'], [0.98, 1.76, 0.6, 0.4, 'dk-planet'], [-0.4, 1.27, 0.5, 0.32, 'ws-01_hero'], [0.34, 1.37, 0.6, 0.4, 'fl-hero'], [1.06, 1.25, 0.46, 0.3, 'vr-court'], [1.72, 1.6, 0.4, 0.27, 'sc-gauges'], [-1.18, 1.56, 0.44, 0.3, 'dk-shiva']];
-    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`./design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
+    hang.forEach(([x, y, w, h, img], i) => frame(room, w, h, ctx.loadTex(`/design/media/${img}.jpg`), [x, y, 2.998], [0, Math.PI, (i % 3 - 1) * 0.006], { mat: i % 3 === 1 ? M.oak : M.black, glassy: false, dim: 0.5 }));
     // a slim console under it, with a lamp-lit plant and a stack of books
     const cs = group(room, { p: [0.3, 0, 2.84], name: 'hallConsole' });
     add(cs, boxUV(xf(rbox(1.5, 0.03, 0.26, 0.008, 2), { p: [0, 0.78, 0] }), 0.9), M.walnut);
@@ -790,7 +791,7 @@ export async function buildCozy(ctx) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
     const dm = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { t: { value: 0 }, px: { value: 1 }, L1: { value: new THREE.Vector3(1.08, 1.5, 1.92) }, L2: { value: new THREE.Vector3(-1.2, 1.4, -2.4) }, L3: { value: new THREE.Vector3(2.0, 1.2, -1.6) } },
+      uniforms: { t: { value: 0 }, px: { value: 1 }, L1: { value: new THREE.Vector3(1.28, 1.5, -0.86) }, L2: { value: new THREE.Vector3(-1.2, 1.4, -2.4) }, L3: { value: new THREE.Vector3(2.0, 1.2, -1.6) } },
       vertexShader: `attribute vec4 seed; uniform float t, px; uniform vec3 L1, L2, L3; varying float vA;
         void main(){ vec3 p = position; float a = seed.x * 6.283;
           p.x += sin(t * (0.05 + seed.y * 0.08) + a) * 0.35; p.y += sin(t * (0.04 + seed.z * 0.06) + a * 1.7) * 0.22 + sin(t * 0.21 + a) * 0.03; p.z += cos(t * (0.045 + seed.w * 0.07) + a * 0.6) * 0.35;
@@ -803,6 +804,22 @@ export async function buildCozy(ctx) {
     const pts = new THREE.Points(g, dm); pts.frustumCulled = false; pts.renderOrder = 15; room.add(pts);
     ctx.tick((t) => { dm.uniforms.t.value = t; dm.uniforms.px.value = ctx.renderer.domElement.height / (2 * Math.tan(ctx.camera.fov * Math.PI / 360)); });
     ctx.envHide = (ctx.envHide || []).concat([pts]);
+
+    // linen curtains, drawn to the sides of the window
+    {
+      const linen = M.fabric(0xe2d6bf, { weave: 'weaveN', scale: 9, n: 0.7, sheen: 0.3 }); linen.side = THREE.DoubleSide;
+      const Y = [2.60, 2.50, 2.1, 1.6, 1.15, 0.94], n = 96, cr2 = rng(61);
+      for (const [xa, xb, ph] of [[0.93, 1.36, 0.4], [3.05, 3.46, 2.1]]) {
+        const g = new THREE.PlaneGeometry(1, 1, n, (Y.length - 1) * 4), p = g.attributes.position, w = xb - xa, jit = Array.from({ length: 9 }, () => cr2.range(-0.5, 0.5));
+        for (let i = 0; i < p.count; i++) {
+          const u = p.getX(i) + 0.5, v = 0.5 - p.getY(i), f = u * 7.5, k = Math.floor(f), a = f * TAU + lerp(jit[k % 9], jit[(k + 1) % 9], f - k) * 1.4 + ph, open = 0.55 + v * 0.55;
+          p.setXYZ(i, xa + w * u + Math.sin(a * 0.5) * 0.006 * v, 2.60 + (0.93 - 2.60) * v, -2.795 + Math.sin(a) * 0.024 * open + Math.sin(a * 0.37 + v * 2) * 0.008 * v);
+        }
+        g.computeVertexNormals(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w * 2.2, uv.getY(i) * 1.67);
+        add(room, g, linen, { name: 'curtain' });
+      }
+      add(room, merge([xf(cyl(0.009, 0.009, 2.72, 12), { p: [2.195, 2.61, -2.795], r: [0, 0, Math.PI / 2] }), xf(sphere(0.018, 16, 12), { p: [0.83, 2.61, -2.795] }), xf(sphere(0.018, 16, 12), { p: [3.555, 2.61, -2.795] }), ...[0.9, 2.195, 3.49].map((x) => xf(cyl(0.006, 0.006, 0.2, 8), { p: [x, 2.61, -2.9], r: [Math.PI / 2, 0, 0] }))]), M.steel, { name: 'curtainRod' });
+    }
 
     // moon shaft through the window
     const win = { x0: 1.2, x1: 3.2, y0: 0.95, y1: 1.9 };
@@ -817,7 +834,7 @@ export async function buildCozy(ctx) {
     for (let k = 0; k < 5; k++) { const u = (k + 0.5) / 5; const p0 = [lerp(win.x0, win.x1, u), win.y0, -2.98], p1 = [lerp(win.x0, win.x1, u), win.y1, -2.98]; const q0 = far(p0), q1 = far(p1); P.push(...p0, ...p1, ...q1, ...p0, ...q1, ...q0); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     for (let k = 0; k < 3; k++) { const v = (k + 0.5) / 3; const p0 = [win.x0, lerp(win.y0, win.y1, v), -2.98], p1 = [win.x1, lerp(win.y0, win.y1, v), -2.98]; const q0 = far(p0), q1 = far(p1); P.push(...p0, ...p1, ...q1, ...p0, ...q1, ...q0); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0.045 }, t: { value: 0 } },
+    const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0.016 }, t: { value: 0 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: 'uniform float k, t; varying vec2 vUv; varying vec3 vW; void main(){ float a = (1. - vUv.x) * (1. - vUv.x) * smoothstep(0., .12, vUv.y) * smoothstep(1., .88, vUv.y) * smoothstep(0.0, 0.25, vW.y); a *= 0.8 + 0.2 * sin(vW.x * 9. + vW.z * 7. + t * 0.2); gl_FragColor = vec4(vec3(0.55, 0.68, 1.0) * a * k, 1.); }' });
     const shaft = new THREE.Mesh(sg, sm); shaft.renderOrder = 14; shaft.frustumCulled = false; room.add(shaft);

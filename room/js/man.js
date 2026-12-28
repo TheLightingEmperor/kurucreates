@@ -8,7 +8,7 @@ export async function buildMan(ctx) {
   const sw = ctx.parts.chairSwivel; if (!sw) return;
   const man = group(sw, { name: 'man' });
   let gltf;
-  try { gltf = await (ctx.preload?.avatar || ctx.loadGLB('./room/models/karan-avatar.glb')); if (gltf instanceof Error) throw gltf; } catch (e) { console.warn('avatar', e); return; }
+  try { gltf = await (ctx.preload?.avatar || ctx.loadGLB('/room/models/karan-avatar.glb')); if (gltf instanceof Error) throw gltf; } catch (e) { console.warn('avatar', e); return; }
   const model = gltf.scene;
   // the model faces +Z and sits with its soles on y = 0; turn it to the desk and slide it onto the seat.
   // It hangs from a pivot at the hips so the whole figure can lean back in the chair as one rigid piece.
@@ -47,12 +47,12 @@ export async function buildMan(ctx) {
     ctx.state.typed += dt * 6.5;  // the agents are doing the typing
     const hi = t - st.hiAt, greeting = hi >= 0 && hi < 5.6;
     // he stays turned toward you for as long as you are in his corner, and for a few seconds after a hello elsewhere
-    const facing = (greeting && hi < 4.4) || (ctx.nav && ctx.nav.zone === 'about' && ctx.nav.mode !== 'walk');
-    st.turn = (st.turn || 0) + ((facing ? 1 : 0) - (st.turn || 0)) * (1 - Math.exp(-dt * 2.4));
+    const facing = (greeting && hi < 4.4) || (ctx.nav && (ctx.nav.mode === 'home' || (ctx.nav.zone === 'about' && ctx.nav.mode !== 'walk')));
+    if (st.turn === undefined) st.turn = facing ? 1 : 0; st.turn += ((facing ? 1 : 0) - st.turn) * (1 - Math.exp(-dt * 2.4));
     const turnK = st.turn * st.turn * (3 - 2 * st.turn);
     // chair: a slow drift between the screens, or round so that his face meets the visitor
     _v.copy(ctx.camera.position).sub(ctx.parts.chair.position);
-    const idle = BASE + Math.sin(t * 0.17) * 0.09 + Math.sin(t * 0.31 + 1) * 0.03;
+    const idle = BASE + Math.sin(t * 0.17) * 0.03;
     let d = Math.atan2(-_v.x, -_v.z) + FACE - idle; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
     sw.rotation.y = idle + d * turnK;
     if (st.turn > 0.01 && st.turn < 0.99 && (st.f = (st.f || 0) + 1) % 3 === 0) ctx.dirtyShadows(1); // his shadow follows the turn, a few times a second

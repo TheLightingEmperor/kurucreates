@@ -1,0 +1,3 @@
+// Opens the room in a headless browser and saves its geometry to _shots/ for bake.py.   node tools/room/dump.cjs [port]
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const pg = await b.newPage({ viewport: { width: 320, height: 200 } }); pg.on('pageerror', (e) => console.log('ERR', e.message)); await pg.goto(`http://localhost:${process.argv[2] || 4329}/?bake`); await pg.waitForFunction(() => document.title === 'dumped', null, { timeout: 90000 }); await b.close(); console.log('saved'); })();

@@ -11,14 +11,14 @@ export function buildMaterials() {
   M.rep = rep;
 
   // --- architecture ---
-  const fl = plankFloor({});
+  const fl = plankFloor({ base: [166, 116, 70], dark: [92, 56, 30] });
   M.floor = S({ map: fl.map, normalMap: fl.normalMap, roughnessMap: fl.roughnessMap, roughness: 0.92, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: 0.7 });
-  const br = brick({});
+  const br = brick({ paint: [116, 72, 56] });
   M.brick = S({ map: br.map, normalMap: br.normalMap, roughnessMap: br.roughnessMap, roughness: 1.0, normalScale: new THREE.Vector2(1.3, 1.3), envMapIntensity: 0.5 });
-  M.plaster = S({ color: 0xa79b8a, normalMap: rep(D.plasterN, 1, 1), roughnessMap: D.plasterR, roughness: 1.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.5 });
+  M.plaster = S({ color: 0xcbb99e, normalMap: rep(D.plasterN, 1, 1), roughnessMap: D.plasterR, roughness: 1.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.5 });
   M.plasterDark = S({ color: 0x4b4f55, normalMap: rep(D.plasterN, 1, 1), roughness: 0.92, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.5 });
-  M.ceiling = S({ color: 0x8c857a, normalMap: rep(D.plasterN, 1, 1), roughness: 0.96, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.4 });
-  M.trim = S({ color: 0xd4ccbc, roughness: 0.55, normalMap: rep(D.grainN, 2, 2), normalScale: new THREE.Vector2(0.15, 0.15) });
+  M.ceiling = S({ color: 0xc6b9a5, normalMap: rep(D.plasterN, 1, 1), roughness: 0.96, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.4 });
+  M.trim = S({ color: 0xe4dac6, roughness: 0.55, normalMap: rep(D.grainN, 2, 2), normalScale: new THREE.Vector2(0.15, 0.15) });
   M.cut = S({ color: 0x6f675c, roughness: 0.95, normalMap: rep(D.concreteN, 2, 2), normalScale: new THREE.Vector2(0.6, 0.6) });
 
   // --- wood ---
@@ -45,7 +45,7 @@ export function buildMaterials() {
   M.paper = S({ color: 0xe6dfcf, roughness: 0.95, side: THREE.DoubleSide });
   M.card = S({ color: 0xa98b64, roughness: 0.95 });
   M.cork = S({ color: 0x9a744c, roughness: 1.0, normalMap: rep(D.corkN, 3, 3), normalScale: new THREE.Vector2(0.8, 0.8) });
-  M.glass = P({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+  M.glass = P({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 0.55, depthWrite: false, side: THREE.DoubleSide });
   M.glassDark = P({ color: 0x0a0c10, roughness: 0.05, transparent: true, opacity: 0.55, envMapIntensity: 1.8, depthWrite: false });
   M.screenOff = P({ color: 0x050608, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08 });
 

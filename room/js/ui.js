@@ -17,14 +17,14 @@ export function initUI(ctx) {
   function show(html, color) {
     if (form.parentElement !== document.body) { form.hidden = true; document.body.appendChild(form); }
     panel.style.setProperty('--c', color || 'var(--white)');
-    panel.innerHTML = `<button class="x" data-act="close" aria-label="Close panel">✕</button><div class="scroll">${html}</div>`;
+    panel.innerHTML = `<button class="x" data-act="close" aria-label="Close panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button><div class="scroll" tabindex="-1">${html}</div>`;
     panel.classList.add('open'); document.body.classList.add('panel'); ui.panelOpen = true;
     panel.querySelector('.scroll').scrollTop = 0;
   }
   ui.closePanel = () => { panel.classList.remove('open'); document.body.classList.remove('panel'); ui.panelOpen = false; ui.current = null; };
 
   const statsHTML = (st) => (st ? `<div class="stats">${st.map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : '');
-  const row = (it) => `<li><button data-item="${it.id}"><span class="n">${esc(it.n || '')}</span><span class="t">${esc(it.title)}</span><span class="s">${esc(it.status || it.kind || '')}</span></button></li>`;
+  const row = (it) => `<li><button data-item="${it.id}"><span class="t">${esc(it.title)}</span><span class="s">${esc(it.status || it.kind || '')}</span></button></li>`;
 
   ui.showZone = (z) => {
     const Z = ZONES[z]; if (!Z) return;
@@ -34,14 +34,14 @@ export function initUI(ctx) {
     const items = byZone(z);
     let list;
     if (z === 'ai') {
-      list = `<li class="sep">Fresh off the bench</li>${items.filter((i) => i.n !== 'Shelf').map(row).join('')}<li class="sep">The shelf · earlier builds</li>${items.filter((i) => i.n === 'Shelf').map(row).join('')}`;
+      list = `<li class="sep">Newest</li>${items.filter((i) => i.n !== 'Shelf').map(row).join('')}<li class="sep">Earlier</li>${items.filter((i) => i.n === 'Shelf').map(row).join('')}`;
     } else if (z === 'design') {
       const grp = (label, ids) => `<li class="sep">${label}</li>${items.filter((i) => ids.includes(i.id)).map(row).join('')}`;
-      list = grp('Machines & objects · 3D', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Worlds · Games', ['d-dakiya']) + grp('Screens · Interfaces', ['d-mjc', 'd-star', 'd-clone']);
+      list = grp('Newest', ['d-virat', 'd-karasu', 'd-minna', 'd-kabe']) + grp('Machines and objects', ['d-scrambler', 'd-gauntlet', 'd-flintlock', 'd-vanraj']) + grp('Games', ['d-dakiya']) + grp('Interfaces', ['d-island', 'd-mjc', 'd-star', 'd-clone']);
     } else list = items.map(row).join('');
-    show(`<div class="kick">${esc(Z.kicker)}</div><h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>${statsHTML(Z.stats)}
+    show(`<h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>
       <ul class="idx">${list}</ul>
-      <div class="btns"><button class="btn" data-go="contact">Start a project</button><a class="btn" href="${Z.classic}">Flat page ↗</a></div>`, Z.color);
+      <div class="btns"><button class="btn" data-go="contact">Start a project</button><a class="btn" href="${Z.classic}">All on one page</a></div>`, Z.color);
   };
 
   ui.showItem = (id) => {
@@ -49,8 +49,7 @@ export function initUI(ctx) {
     const Z = ZONES[it.zone];
     ui.current = { zone: it.zone, item: id };
     const parts = [];
-    parts.push(`<button class="chip" data-go="${it.zone}" style="margin-bottom:14px">← ${esc(Z.title)}</button>`);
-    parts.push(`<div class="kick">${esc(it.n || '')} · ${esc(it.kind || '')}${it.status ? `<span class="st">${esc(it.status)}</span>` : ''}</div>`);
+    parts.push(`<button class="chip" data-go="${it.zone}" data-back><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>${esc(Z.title)}</button>`);
     parts.push(`<h2>${esc(it.title)}</h2>`);
     if (it.kicker) parts.push(`<p class="hi">${esc(it.kicker)}</p>`);
     if (it.tagline) parts.push(`<p class="lead">${esc(it.tagline)}</p>`);
@@ -60,12 +59,12 @@ export function initUI(ctx) {
       if (l.zone) return `<button class="btn ${i ? '' : 'primary'}" data-go="${l.zone}">${esc(l.label)}</button>`;
       if (l.item) return `<button class="btn ${i ? '' : 'primary'}" data-item="${l.item}">${esc(l.label)}</button>`;
       if (l.mode === 'frame') return `<button class="btn ${i ? '' : 'primary'}" data-frame="${esc(l.href)}" data-title="${esc(it.title)}">${esc(l.label)}</button>`;
-      return `<a class="btn ${i ? '' : 'primary'}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`;
+      return `<a class="btn ${i ? '' : 'primary'}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`;
     }).join('')}</div>`);
     if (it.note) parts.push(`<p class="credit">${esc(it.note)}</p>`);
     if (it.videos) {
       const wide = it.videos.every((v) => !v.vertical);
-      parts.push(`<div class="vids ${wide ? 'wide' : ''}">${it.videos.map((v, i) => `<button class="vid" data-vid="${i}" ${v.yt ? `style="background-image:url(https://img.youtube.com/vi/${v.yt}/hqdefault.jpg)"` : `data-vimeo="${v.vimeo}"`}><span class="play">▶</span><span class="cap">${esc(v.title)}</span></button>`).join('')}</div>`);
+      parts.push(`<div class="vids ${wide ? 'wide' : ''}">${it.videos.map((v, i) => `<button class="vid" data-vid="${i}" ${v.yt ? `style="background-image:url(https://img.youtube.com/vi/${v.yt}/hqdefault.jpg)"` : `data-vimeo="${v.vimeo}"`}><span class="play"><svg class="tri" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg></span><span class="cap">${esc(v.title)}</span></button>`).join('')}</div>`);
     }
     if (it.media) parts.push(`<div class="media">${it.media.map((m) => `<img src="${esc(m)}" alt="${esc(it.title)}" loading="lazy" />`).join('')}</div>`);
     if (it.specs) parts.push(`<div class="specs">${it.specs.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>`);
@@ -74,7 +73,7 @@ export function initUI(ctx) {
     if (it.credit) parts.push(`<p class="credit">${esc(it.credit)}</p>`);
     // previous / next within the zone
     const sib = byZone(it.zone), k = sib.findIndex((s) => s.id === id);
-    parts.push(`<div class="btns" style="justify-content:space-between;margin-top:22px"><button class="chip" data-item="${sib[(k - 1 + sib.length) % sib.length].id}">← Prev</button><button class="chip" data-item="${sib[(k + 1) % sib.length].id}">Next →</button></div>`);
+    parts.push(`<div class="btns" style="justify-content:space-between;margin-top:22px"><button class="chip" data-item="${sib[(k - 1 + sib.length) % sib.length].id}">Previous</button><button class="chip" data-item="${sib[(k + 1) % sib.length].id}">Next</button></div>`);
     show(parts.join(''), Z.color);
     panel.querySelectorAll('.vid[data-vimeo]').forEach((b) => vimeoMeta(b.dataset.vimeo).then((d) => {
       if (d.thumbnail_url) b.style.backgroundImage = `url(${d.thumbnail_url.replace(/_\d+x\d+/, '_640')})`;
@@ -84,20 +83,20 @@ export function initUI(ctx) {
 
   function showAbout() {
     const Z = ZONES.about, q = ITEMS['v-love'].quotes[2];
-    show(`<div class="kick">${esc(Z.kicker)}</div><h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>
-      <p>That's me at the desk. The screen on the left is the edit, the middle one is Blender, the right one is a wall of agents doing the boring parts. Poke around: most things in this room do something.</p>
+    show(`<h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>
+      ${statsHTML(ZONES.videos.stats)}<p>That's me at the desk. The screen on the left is the edit, the middle one is Blender, the right one is a wall of agents doing the boring parts. Poke around: most things in this room do something.</p>
       <ul class="idx">
-        <li><button data-go="videos" style="--c:var(--film)"><span class="n">01</span><span class="t">Videos</span><span class="s">100+ projects</span></button></li>
-        <li><button data-go="design" style="--c:var(--design)"><span class="n">02</span><span class="t">Design &amp; 3D</span><span class="s">8 pieces</span></button></li>
-        <li><button data-go="ai" style="--c:var(--lime)"><span class="n">03</span><span class="t">AI Agents</span><span class="s">14 builds</span></button></li>
+        <li><button data-go="videos" style="--c:var(--film)"><span class="t">Videos</span><span class="s">100+ projects</span></button></li>
+        <li><button data-go="design" style="--c:var(--design)"><span class="t">Design and 3D</span><span class="s">13 pieces</span></button></li>
+        <li><button data-go="ai" style="--c:var(--lime)"><span class="t">AI agents</span><span class="s">15 builds</span></button></li>
       </ul>
       <div class="quote"><p>“${esc(q[0])}”</p><cite>${esc(q[1])} · ${esc(q[2])}</cite></div>
-      <div class="btns"><button class="btn primary" data-go="contact" style="--c:var(--lime)">Say hello</button><button class="btn" data-act="wave">Say hi 👋</button></div>`, Z.color);
+      <div class="btns"><button class="btn primary" data-go="contact" style="--c:var(--lime)">Say hello</button><button class="btn" data-act="wave">Say hi</button></div>`, Z.color);
   }
 
   function showContact() {
     const Z = ZONES.contact;
-    show(`<div class="kick">${esc(Z.kicker)}</div><h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>
+    show(`<h2>${esc(Z.title)}</h2><p class="lead">${esc(Z.blurb)}</p>
       <div class="links">${CONTACT.links.map(([a, b, h]) => `<a href="${esc(h)}" ${h.startsWith('mailto') ? '' : 'target="_blank" rel="noopener"'}>${esc(a)} <span>${esc(b)}</span></a>`).join('')}</div>
       <div id="formSlot"></div>`, 'var(--lime)');
     panel.querySelector('#formSlot').appendChild(form); form.hidden = false;
@@ -142,8 +141,8 @@ export function initUI(ctx) {
   ui.showEggs = () => {
     const E = ctx.eggs; if (!E) return;
     ui.current = { eggs: true };
-    show(`<div class="kick">Secrets</div><h2>${E.found.size} of ${E.list.length} found</h2><p class="lead">Most things in this room do something if you click them. A few need a keyboard.</p>
-      <ul class="idx">${E.list.map((e) => `<li><button ${E.found.has(e.id) ? '' : 'disabled'} style="${E.found.has(e.id) ? '' : 'opacity:.45;cursor:default'}"><span class="n">${E.found.has(e.id) ? '✓' : '?'}</span><span class="t">${E.found.has(e.id) ? esc(e.name) : esc(e.hint)}</span><span class="s"></span></button></li>`).join('')}</ul>
+    show(`<h2>${E.found.size} of ${E.list.length} found</h2><p class="lead">Most things in this room do something if you click them. A few need a keyboard.</p>
+      <ul class="idx">${E.list.map((e) => `<li><button ${E.found.has(e.id) ? '' : 'disabled'} style="${E.found.has(e.id) ? '' : 'opacity:.45;cursor:default'}"><span class="n">${E.found.has(e.id) ? 'Found' : ''}</span><span class="t">${E.found.has(e.id) ? esc(e.name) : esc(e.hint)}</span><span class="s"></span></button></li>`).join('')}</ul>
       <div class="btns"><button class="btn" data-act="resetEggs">Forget them all</button></div>`, 'var(--lime)');
   };
   $('#eggsBtn').addEventListener('click', () => (ui.current?.eggs ? ui.closePanel() : ui.showEggs()));

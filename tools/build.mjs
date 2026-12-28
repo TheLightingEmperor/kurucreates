@@ -1,7 +1,7 @@
-// Build the room for the live site: one minified file instead of ~30 modules and an unminified three.js.
-//   node tools/build.mjs
-// Writes room/dist/room-<hash>.js and points index.html at it (the block between the boot markers).
-// The source in room/js stays the thing you edit; the local server (serve.js) keeps loading it directly,
+// Build the room (/) and the world (/world/) for the live site: one minified file each, three.js included.
+//   node tools/build.mjs [room|world]
+// Writes <name>/dist/<name>-<hash>.js and points the page at it (the block between the boot markers).
+// The source in room/js and world/js stays the thing you edit; the local server (serve.js) keeps loading it directly,
 // add ?dist to a local URL to try the built file.
 // esbuild is the only tool needed. It is not installed in this folder: the script uses a global one if present,
 // or the copy at $ESBUILD (a path to an esbuild package folder).
@@ -19,30 +19,24 @@ const esbuild = (await tryImport('esbuild'))
 if (!esbuild) { console.error('esbuild not found: set ESBUILD=/path/to/node_modules/esbuild'); process.exit(1); }
 
 const three = join(root, 'room/vendor/three');
-const res = await esbuild.build({
-  entryPoints: [join(root, 'room/js/main.js')],
-  bundle: true, format: 'esm', minify: true, target: 'es2020', write: false, legalComments: 'none',
-  outfile: 'room.js', logLevel: 'warning',
-  plugins: [{ name: 'three', setup(b) {
-    b.onResolve({ filter: /^three$/ }, () => ({ path: join(three, 'build/three.module.js') }));
-    b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: join(three, 'addons', a.path.slice('three/addons/'.length)) }));
-  } }],
-  banner: { js: '/* karankothari.com room. three.js (MIT, see room/vendor/three/LICENSE) + site code. Built by tools/build.mjs; edit room/js instead. */' },
-});
-const code = res.outputFiles[0].contents;
-const hash = createHash('sha256').update(code).digest('hex').slice(0, 10);
-const dist = join(root, 'room/dist'); mkdirSync(dist, { recursive: true });
-for (const f of readdirSync(dist)) if (/^room-.*\.js$/.test(f)) rmSync(join(dist, f));
-const name = `room-${hash}.js`;
-writeFileSync(join(dist, name), code);
-
-const html = join(root, 'index.html');
-let page = readFileSync(html, 'utf8');
-const A = '<!-- boot:start -->', B = '<!-- boot:end -->';
-const i = page.indexOf(A), j = page.indexOf(B);
-if (i < 0 || j < 0) { console.error('boot markers missing in index.html'); process.exit(1); }
-page = page.slice(0, i + A.length) + `\n<script type="module" src="./room/dist/${name}"></script>\n` + page.slice(j);
-page = page.replace(/<link rel="modulepreload" href="\.\/room\/dist\/[^"]+" \/>/, `<link rel="modulepreload" href="./room/dist/${name}" />`);
-writeFileSync(html, page);
-const kb = (n) => (n / 1024).toFixed(0) + ' KB';
-console.log(`${name}  ${kb(code.length)} minified, ${kb(brotliCompressSync(code).length)} over the wire (brotli)`);
+const kb = (n) => (n / 1024).toFixed(0) + ' KB', A = '<!-- boot:start -->', B = '<!-- boot:end -->';
+async function bundle(name, entry, html) {
+  const res = await esbuild.build({
+    entryPoints: [join(root, entry)], bundle: true, format: 'esm', minify: true, target: 'es2020', write: false, legalComments: 'none', outfile: `${name}.js`, logLevel: 'warning',
+    plugins: [{ name: 'three', setup(b) {
+      b.onResolve({ filter: /^three$/ }, () => ({ path: join(three, 'build/three.module.js') }));
+      b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: join(three, 'addons', a.path.slice('three/addons/'.length)) }));
+    } }],
+    banner: { js: `/* karankothari.com ${name}. three.js (MIT, see room/vendor/three/LICENSE) + site code. Built by tools/build.mjs; edit ${name}/js instead. */` },
+  });
+  const code = res.outputFiles[0].contents, file = `${name}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`, dist = join(root, name, 'dist'); mkdirSync(dist, { recursive: true });
+  for (const f of readdirSync(dist)) if (f.startsWith(`${name}-`) && f.endsWith('.js')) rmSync(join(dist, f));
+  writeFileSync(join(dist, file), code);
+  let page = readFileSync(join(root, html), 'utf8'); const i = page.indexOf(A), j = page.indexOf(B); if (i < 0 || j < 0) { console.error(`boot markers missing in ${html}`); process.exit(1); }
+  page = page.slice(0, i + A.length) + `\n<script type="module" src="/${name}/dist/${file}"></script>\n` + page.slice(j);
+  page = page.replace(new RegExp(`<link rel="modulepreload" href="/${name}/dist/[^"]+"( /)?>`), `<link rel="modulepreload" href="/${name}/dist/${file}"$1>`);
+  writeFileSync(join(root, html), page); console.log(`${file}  ${kb(code.length)} minified, ${kb(brotliCompressSync(code).length)} over the wire (brotli)`);
+}
+const only = process.argv[2];
+if (!only || only === 'world') await bundle('world', 'world/js/main.js', 'world/index.html');
+if (!only || only === 'room') await bundle('room', 'room/js/main.js', 'index.html');

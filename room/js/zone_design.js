@@ -627,7 +627,7 @@ export async function buildDesign(ctx) {
     itemHit(sg, 'd-gauntlet', 'Web-Shooter Gauntlet');
     ctx.spot('d-gauntlet', [gx + 0.05, BH + 0.56, gz], { cam: [gx + 0.78, BH + 0.36, gz + 0.3], look: [gx, BH + 0.26, gz] });
     ctx.parts.gauntlet = { stand: sg, hold };
-    const later = () => ctx.loadGLB('./design/viewer/web-shooter/web_shooter.glb').then((gltf) => {
+    const later = () => ctx.loadGLB('/design/viewer/web-shooter/web_shooter.glb').then((gltf) => {
       const src = gltf.scene;
       src.traverse((o) => { if (/^FX_/.test(o.name)) o.visible = false; });
       tameMaterials(src);
@@ -670,7 +670,7 @@ export async function buildDesign(ctx) {
     const vb = bucket(vg2);
     for (const s of [-1, 1]) { vb.put(M.alu, rbox(fw + 0.044, 0.012, 0.008, 0.002, 1), { p: [0, s * (fh + th + 0.036) / 2, 0.052] }); vb.put(M.alu, rbox(0.012, fh + th + 0.045, 0.008, 0.002, 1), { p: [s * (fw + 0.032) / 2, 0, 0.052] }); }
     vb.flush({ cast: false });
-    const poster = new THREE.MeshBasicMaterial({ map: ctx.loadTex('./design/media/vr-face.jpg'), color: new THREE.Color(1.1, 1.1, 1.1) });
+    const poster = new THREE.MeshBasicMaterial({ map: ctx.loadTex('/design/media/vr-face.jpg'), color: new THREE.Color(1.1, 1.1, 1.1) });
     add(vg2, new THREE.PlaneGeometry(fw, fh), poster, { p: [0, th / 2 + 0.003, 0.0505], cast: false, recv: false });
     const [tc, tx] = canvas(1024, 120);
     tx.fillStyle = '#0c0705'; tx.fillRect(0, 0, 1024, 120);
@@ -725,7 +725,7 @@ export async function buildDesign(ctx) {
     room.add(spot, spot.target);
     ctx.lights.designSpot = spot;
 
-    const loadBike = (ctx.lateGLB || ctx.loadGLB)('./design/viewer/scrambler/wasteland_scrambler.glb').then((gltf) => {
+    const loadBike = (ctx.lateGLB || ctx.loadGLB)('/design/viewer/scrambler/wasteland_scrambler.glb').then((gltf) => {
       const bike = gltf.scene; tameMaterials(bike);
       bike.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // it turns; a decal that turns with it stands in for its shadow
       const bb = new THREE.Box3().setFromObject(bike), sz = bb.getSize(new THREE.Vector3());
@@ -740,7 +740,7 @@ export async function buildDesign(ctx) {
       ctx.parts.scrambler = { model: h, scale: sc, size: sz.toArray() };
     }).catch((e) => console.warn('scrambler model', e));
 
-    const loadGun = (ctx.lateGLB || ctx.loadGLB)('./room/models/flintlock.glb').then((gltf) => {
+    const loadGun = (ctx.lateGLB || ctx.loadGLB)('/room/models/flintlock.glb').then((gltf) => {
       const gun = gltf.scene; tameMaterials(gun);
       gun.traverse((o) => { if (/CONTROL/i.test(o.name) && !o.isMesh) o.visible = true; });
       const holder = new THREE.Group(); holder.add(gun);
@@ -814,7 +814,7 @@ export async function buildDesign(ctx) {
     const scr = onSeg(5, 0);
     const SL = Math.hypot(O[6][0] - O[5][0], O[6][1] - O[5][1]);
     const SW = 0.42, SH = 0.315, sOff = 0.012;
-    const shots = ['dk-planet', 'dk-bazaar', 'dk-post-office', 'dk-shiva', 'dk-jetty'].map((n) => { const im = new Image(); im.src = `./design/media/${n}.jpg`; return im; });
+    const shots = ['dk-planet', 'dk-bazaar', 'dk-post-office', 'dk-shiva', 'dk-jetty'].map((n) => { const im = new Image(); im.src = `/design/media/${n}.jpg`; return im; });
     const names = ['A SMALL ROUND TOWN', 'THE BAZAAR', 'THE POST OFFICE', 'SHIVA HILL', 'THE JETTY'];
     const sArc = S.add('d_arcade', 512, 384, (g, t, w, h) => {
       const k = Math.floor(t / 4.5), f = (t / 4.5) % 1, im = shots[k % shots.length], prev = shots[(k + shots.length - 1) % shots.length];

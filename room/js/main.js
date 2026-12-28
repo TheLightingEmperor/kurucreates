@@ -14,6 +14,8 @@ import { buildMaterials } from './mats.js';
 import { setTexScale } from './tex.js';
 import { Screens } from './screens.js';
 import { buildShell, ROOM } from './shell.js';
+import { fetchLight, applyLight, liveWire, meshList, mix } from './light.js';
+import LIGHT from './lightver.js';
 
 const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('gl');
@@ -39,16 +41,18 @@ const ctx = window.__room = {
 ctx.scene.add(ctx.room);
 ctx.screens = new Screens(ctx);
 ctx.tick((t) => ctx.screens.update(t));
-const draco = new DRACOLoader().setDecoderPath('./room/vendor/three/addons/libs/draco/gltf/');
+const draco = new DRACOLoader().setDecoderPath('/room/vendor/three/addons/libs/draco/gltf/');
 const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
 ctx.loadGLB = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
 // the avatar is the one model the room waits for: its download and decode start now and run beside everything else
-ctx.preload = { avatar: Q.has('only') && !Q.get('only').includes('man') ? null : ctx.loadGLB('./room/models/karan-avatar.glb').catch((e) => e) };
+ctx.preload = { avatar: Q.has('only') && !Q.get('only').includes('man') ? null : ctx.loadGLB('/room/models/karan-avatar.glb').catch((e) => e) };
 // the other models are extras: they wait until the room is open so they never compete with it for bandwidth
 const opened = new Promise((r) => window.addEventListener('room-ready', r, { once: true }));
 ctx.lateGLB = (url, delay = 300) => opened.then(() => new Promise((r) => setTimeout(r, delay))).then(() => ctx.loadGLB(url));
 ctx.loadTex = (url) => { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 ctx.scene.background = new THREE.Color(0x05060a);
+// the room's light was ray-traced ahead of time (tools/room); without it the room falls back to its live lamps (?live)
+const stored = Q.has('live') || Q.has('bake') || Q.has('only') ? Promise.resolve(null) : fetchLight(LIGHT, PHONE);
 
 // ---------- renderer ----------
 const renderer = ctx.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: Q.has('shot') });
@@ -64,7 +68,7 @@ camera.position.set(3.4, 5.2, 11.2);
 camera.lookAt(0, 1.1, -0.3);
 
 // ---------- post ----------
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.has('msaa') ? parseInt(Q.get('msaa')) : 0 });
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.has('msaa') ? parseInt(Q.get('msaa')) : PHONE ? 0 : 4 });
 const composer = ctx.composer = new EffectComposer(renderer, rt);
 const renderPass = new RenderPass(ctx.scene, camera);
 composer.addPass(renderPass);
@@ -87,11 +91,11 @@ if (!Q.has('noao') && !PHONE) composer.addPass(gtao);
 const bloom = ctx.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.6, 1.0);
 if (!Q.has('nobloom')) composer.addPass(bloom);
 composer.addPass(new OutputPass());
-if (!Q.has('msaa')) composer.addPass(new FXAAPass());
+if (PHONE) composer.addPass(new FXAAPass());
 const finalPass = ctx.finalPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: 0.55 }, grain: { value: 0.035 }, ca: { value: 0.0012 }, fade: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: 0.55 }, grain: { value: 0.035 }, ca: { value: 0.0012 }, fade: { value: 0 }, tone: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grain, ca, fade; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grain, ca, fade, tone; varying vec2 vUv;
     float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main(){
       vec2 d = vUv - .5; float r2 = dot(d, d);
@@ -102,8 +106,8 @@ const finalPass = ctx.finalPass = new ShaderPass({
       c *= 1. - smoothstep(.10, .85, r2 * 1.6) * vig;
       // gentle filmic split tone: cool shadows, warm highlights
       float l = dot(c, vec3(.299, .587, .114));
-      c = mix(c, c * vec3(.94, .99, 1.07), (1. - smoothstep(0., .35, l)) * .5);
-      c = mix(c, c * vec3(1.05, 1.0, .93), smoothstep(.45, 1., l) * .5);
+      c = mix(c, c * vec3(.94, .99, 1.07), (1. - smoothstep(0., .35, l)) * .5 * tone);
+      c = mix(c, c * vec3(1.05, 1.0, .93), smoothstep(.45, 1., l) * .5 * tone);
       c += (h(gl_FragCoord.xy + fract(t) * 91.7) - .5) * grain;
       c *= 1. - fade;
       gl_FragColor = vec4(c, 1.);
@@ -261,6 +265,26 @@ ctx.warm = (obj) => {
   p.then(show, show);
 };
 
+// With the light stored, live lamps only have to light what moves: Karan, Kuru, and models that arrive late.
+function restLights() {
+  ctx.baked = true; gtao.enabled = false; renderer.shadowMap.enabled = true;
+  const L = ctx.lights, keep = new Set([L.hemi, L.floorLamp?.light, L.pendant?.light]);
+  ctx.scene.traverse((o) => { if (o.isLight && !keep.has(o)) o.visible = false; if (o.userData.blob && !o.userData.keep) o.visible = false; });
+  L.hemi.color.setRGB(0.76, 0.76, 0.84); L.hemi.groundColor.setRGB(0.46, 0.36, 0.28); L.hemi.intensity = 1.15;
+  L.floorLamp.light.color.setRGB(1, 0.82, 0.62);
+  L.floorLamp.light.castShadow = false; L.floorLamp.light.intensity = L.floorLamp.base = 9; L.pendant.light.intensity = L.pendant.base = 5;
+  const face = new THREE.PointLight(0xbfd2ff, 2.2, 3, 1.6); face.position.set(-0.75, 1.3, -2.35); ctx.scene.add(face);
+  const key = new THREE.DirectionalLight(0xffe4c8, 1.35); key.position.set(2.2, 2.7, 0.8); key.target.position.set(-0.75, 0.8, -1.7); key.castShadow = !PHONE; key.shadow.mapSize.set(1024, 1024);
+  const c = key.shadow.camera; c.left = c.bottom = -1.1; c.right = c.top = 1.1; c.near = 1; c.far = 7; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 4; ctx.scene.add(key, key.target); L.key = key; L.face = face;
+  for (const { o, kind } of meshList(ctx)) if (kind === 'live' || kind === 'glass') for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) { if (kind === 'glass' && !m.userData.wired) m.envMapIntensity *= 0.35; liveWire(m); }
+  const W = [['floorLamp', 0.42], ['pendant', 0.27], ['deskLamp', 0.13], ['string', 0.18]], on = { w: 1 };
+  ctx.tick((t, dt) => { let w = 0; for (const [k, s] of W) if (L[k]?.on !== false) w += s; on.w += (w - on.w) * (1 - Math.exp(-dt * 9)); mix.warm.value = on.w; key.intensity = 1.35 * on.w; if (ctx.state.party) mix.tint.value.setFromColor(PARTY.setHSL((t * 0.22) % 1, 0.75, 0.62)).multiplyScalar(1.5); else mix.tint.value.lerp(ONE, 1 - Math.exp(-dt * 6)); });
+  renderer.toneMappingExposure = +(Q.get('exp') || 0.8);
+  Object.assign(bloom, { strength: 0.22, radius: 0.55, threshold: 1.0 });
+  const u = finalPass.uniforms; u.vig.value = 0.22; u.grain.value = 0.012; u.ca.value = 0; u.tone.value = 0.25;
+}
+const ONE = new THREE.Vector3(1, 1, 1), PARTY = new THREE.Color();
+
 const barEl = document.getElementById('bar'); // the loader says one thing ("Preparing the experience"); only the bar moves
 const tickUI = () => new Promise((r) => setTimeout(r, 0));
 async function boot() {
@@ -275,6 +299,7 @@ async function boot() {
     (window.__times = window.__times || {})[label] = Math.round(performance.now() - t0);
   }
   mark('built');
+  if (Q.has('bake')) { ctx.nav = { mode: 'home', zone: 'home' }; camera.position.set(3.02, 1.92, 2.74); for (const f of ctx.ticks) f(0, 0.016); (await import('./dump.js')).dump(ctx); return; } // dev: hand the room to tools/room/bake.py
   // light budget: every real light is paid for by every lit pixel, so keep only the ones that earn it
   if (ctx.lights.ai?.rect) ctx.lights.ai.rect.visible = false;
   if (ctx.lights.string?.lights?.[1]) { ctx.lights.string.lights[1].visible = false; ctx.lights.string.lights[0].intensity = ctx.lights.string.lights[2].intensity = 4.2; }
@@ -284,6 +309,7 @@ async function boot() {
   showAll(true);
   if (PHONE) lightenForPhone();
   if (!Q.has('noshare')) shareShaders();
+  if (applyLight(ctx, await stored)) restLights();
   blankEnv();
   // (compile against a render target: that is where every frame is drawn, and the shader variant differs from the on-screen one)
   renderer.setRenderTarget(rt);

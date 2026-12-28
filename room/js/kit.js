@@ -321,9 +321,9 @@ export function blobShadow(parent, w, d, p, opacity = 0.45) {
     _blobTex = new THREE.CanvasTexture(c);
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: _blobTex, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  m.rotation.x = -Math.PI / 2;
+  m.userData.blob = true; m.rotation.x = -Math.PI / 2;
   m.position.set(p[0], p[1] + 0.002, p[2]);
   m.renderOrder = 2;
   parent.add(m);
-  return m;
+  m.userData.blob = true; return m;
 }

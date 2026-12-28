@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "KarasuCam",
+  "version": "0.1.0",
+  "homepage_url": "https://github.com/TheLightingEmperor/Karasu-effect",
+  "description": "Snap your fingers and scatter into a flock of crows on your video call. Snap again to come back.",
+  "minimum_chrome_version": "111",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.live.com/*",
+        "https://app.zoom.us/*"
+      ],
+      "js": ["art.js", "karasu.js", "snap.js", "inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
