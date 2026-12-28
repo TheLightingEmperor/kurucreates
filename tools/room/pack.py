@@ -10,6 +10,11 @@ for w in RNG:
         a=np.sqrt(np.clip(z[f'{k}_{w}'].astype('f4')/RNG[w],0,1))*255;a=a+r.random(a.shape)-.5;im=Image.fromarray(np.clip(a+.5,0,255).astype('u1')[::-1]);im.save(OUT+f'{k}-{w}.webp',quality=88,method=6);im.resize((im.width//2,)*2,Image.LANCZOS).save(OUT+f'{k}-{w}-s.webp',quality=86,method=6)
 full=np.zeros((len(P),6),'f4');full[z['idx']]=np.c_[np.sqrt(np.clip(z['V_warm'].astype('f4')/RNG['warm'],0,1)),np.sqrt(np.clip(z['V_cool'].astype('f4')/RNG['cool'],0,1))]
 q=lambda a:np.clip(a*255+.5,0,255).astype('i4')
+# the throw lies so close to the couch that many of its points sit in the couch's own shadow: take the light of its open folds instead
+from scipy.spatial import cKDTree
+for x in M:
+    if (x['path'] or '').endswith('blanket') and x['set']=='V':
+        v=slice(x['v0'],x['v1']);p=P[v];_,j=cKDTree(p).query(p,k=90);full[v]=np.sort(full[v][j],1)[:,60:84].mean(1)
 heads=[];st={k:[] for k in('back','light','vm','ix','uv')};zig=lambda a:np.where(a<0,-2*a-1,2*a).astype('u4')
 for x in M:
     h=[x['id'],x['n'],{'A':1,'B':2,'V':0}[x['set']]]

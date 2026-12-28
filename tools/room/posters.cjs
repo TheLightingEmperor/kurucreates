@@ -5,8 +5,8 @@ const shots = [['room/poster-wide.jpg', 1600, 913, ''], ['room/poster-tall.jpg',
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   await Promise.all(shots.map(async ([file, w, h]) => {
     const pg = await b.newPage({ viewport: { width: w, height: h } }); await pg.goto(`http://localhost:${process.argv[2] || 4329}/?noraf&skip&q=1`); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 110000 });
-    await pg.waitForTimeout(1200); // the late models: the motorcycle, the gauntlet, the flintlock
-    await pg.waitForFunction(() => __room.parts.turntable && performance.now() > 9000, null, { timeout: 60000 });
+    await pg.waitForFunction(() => __room.parts.scrambler, null, { timeout: 60000, polling: 500 }); // the motorcycle arrives late
+    await pg.waitForTimeout(4000);
     await pg.addStyleTag({ content: '#top,#hud,#marks,#guide,#panel,#tip,#toast{display:none!important}' });
     await pg.evaluate(() => { const C = __room; for (let i = 0; i < 160; i++) { C.state.t += 0.05; for (const f of C.ticks) f(C.state.t, 0.05); C.nav.update(C.state.t, 0.05); } });
     await pg.waitForTimeout(2500); await pg.screenshot({ path: path.join(root, file), type: 'jpeg', quality: 84 }); await pg.close(); console.log(file);
